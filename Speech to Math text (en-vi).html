@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đọc Toán Thành LaTeX (v5 - Bài Giải Nhiều Dòng)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --danger: #ef4444;
+      --success: #10b981;
+      --success-hover: #059669;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 20px 14px;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 880px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    @media (max-width: 680px) {
+      .settings-grid { grid-template-columns: 1fr; }
+    }
+    label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 5px; color: var(--muted); }
+    input[type="password"], input[type="text"], select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+    .tips-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: #312e81;
+      line-height: 1.55;
+    }
+    .tips-box code {
+      background: #fff;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 600;
+      color: #4338ca;
+    }
+
+    /* Bảng trình bày bài giải nhiều dòng */
+    .notebook-box {
+      min-height: 200px;
+      max-height: 460px;
+      overflow-y: auto;
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 17px;
+      line-height: 1.7;
+    }
+    .doc-line {
+      padding: 4px 8px;
+      border-radius: 8px;
+      word-wrap: break-word;
+    }
+    .doc-line.active-line {
+      background: #eef2ff;
+      border-left: 3px solid var(--primary);
+    }
+    .doc-line .katex-display {
+      margin: 2px 0;
+      text-align: left;
+    }
+    .cursor-dot {
+      display: inline-block;
+      width: 2px;
+      height: 1.1em;
+      background: var(--primary);
+      vertical-align: text-bottom;
+      margin-left: 4px;
+      animation: blink 1s step-end infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+    .placeholder { color: var(--muted); font-size: 14px; margin: auto; }
+
+    /* Thanh đo âm lượng */
+    .meter-wrap {
+      position: relative;
+      margin-top: 12px;
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .meter-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--success);
+      transition: width 0.04s linear, background-color 0.1s;
+    }
+    .meter-bar.loud { background: #f59e0b; }
+    .threshold-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--danger);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .vad-controls {
+      display: grid;
+      grid-template-columns: 1fr 210px;
+      gap: 14px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      align-items: center;
+    }
+    @media (max-width: 600px) {
+      .vad-controls { grid-template-columns: 1fr; }
+    }
+    input[type="range"] { width: 100%; cursor: pointer; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .btn-main {
+      flex: 1;
+      min-width: 220px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+    .btn-realtime { background: var(--success); }
+    .btn-realtime:hover { background: var(--success-hover); }
+    .btn-realtime.active {
+      background: var(--danger);
+      animation: pulse-green 1.5s infinite;
+    }
+    .btn-ptt { background: var(--primary); }
+    .btn-ptt:hover { background: var(--primary-hover); }
+    .btn-ptt.recording {
+      background: var(--danger);
+      animation: pulse-red 1.2s infinite;
+    }
+    .btn-main:disabled { opacity: 0.5; cursor: not-allowed; animation: none; }
+
+    @keyframes pulse-red {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    @keyframes pulse-green {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .checkbox-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .checkbox-wrap input { width: 16px; height: 16px; cursor: pointer; }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .status { font-size: 13.5px; font-weight: 500; color: var(--muted); }
+    .status.error { color: var(--danger); }
+    .status.speaking { color: var(--success-hover); font-weight: 700; }
+    .queue-badge {
+      font-size: 12px;
+      background: #e0e7ff;
+      color: #3730a3;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .latex-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .latex-row textarea {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      resize: vertical;
+      min-height: 92px;
+      line-height: 1.5;
+    }
+    .btn-secondary {
+      padding: 8px 12px;
+      background: #e2e8f0;
+      color: var(--text);
+      border: none;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-secondary:hover { background: #cbd5e1; }
+
+    .debug-card {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 16px;
+      padding: 16px 20px;
+    }
+    .debug-card h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      color: #38bdf8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .debug-row { display: flex; flex-direction: column; gap: 8px; }
+    .debug-input-group { display: flex; gap: 8px; }
+    .debug-input-group input {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #f8fafc;
+    }
+    .debug-meta {
+      font-size: 12px;
+      color: #94a3b8;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+    audio { height: 32px; max-width: 260px; }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .history-item {
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+    .history-item:hover { border-color: var(--primary); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Cài đặt -->
+    <div class="card">
+      <h1>📝 Bảng Trình Bày Toán Giọng Nói (v5)</h1>
+      <p class="subtitle">Hỗ trợ nhiều dòng liên tiếp, trộn văn bản lập luận + công thức toán, và điều khiển dòng bằng giọng nói.</p>
+
+      <div class="settings-grid">
+        <div>
+          <label for="apiKey">Google Gemini API Key</label>
+          <input type="password" id="apiKey" placeholder="Dán API Key dạng AIzaSy..." />
+        </div>
+        <div>
+          <label for="modelSelect">Mô hình AI</label>
+          <select id="modelSelect">
+            <option value="gemini-3.8-flash">Gemini 3.8 Flash (Chuẩn nhất)</option>
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Siêu nhanh)</option>
+          </select>
+        </div>
+        <div>
+          <label for="langHint">Ngôn ngữ bạn hay đọc</label>
+          <select id="langHint">
+            <option value="auto">Tự động (Việt + Anh)</option>
+            <option value="vi">Ưu tiên Tiếng Việt</option>
+            <option value="en">Ưu tiên Tiếng Anh</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="tips-box">
+        <b>🎙️ Lệnh điều khiển bằng giọng nói:</b><br/>
+        • <code>xuống dòng</code> / <code>dòng mới</code>: Sang dòng tiếp theo (có thể nói liền: <i>"Xuống dòng, ta có Delta bằng 9"</i>).<br/>
+        • <code>quay lại</code>: Hoàn tác bước vừa đọc &nbsp;|&nbsp; <code>xóa dòng</code>: Xóa dòng hiện tại &nbsp;|&nbsp; <code>xóa hết</code>: Xóa sạch cả bảng.<br/>
+        • <b>Đọc văn bản + Toán tự nhiên:</b> Nói <i>"Đặt t bằng x bình phương..."</i>, <i>"Gọi x1, x2 là..."</i>, <i>"Vì Delta lớn hơn 0 nên..."</i>.
+      </div>
+    </div>
+
+    <!-- Bảng hiển thị bài giải -->
+    <div class="card">
+      <div id="preview" class="notebook-box">
+        <span class="placeholder">Bài giải của bạn sẽ hiện dần ở đây (tất cả các dòng được giữ lại cho tới khi bạn xóa)...</span>
+      </div>
+
+      <div class="meter-wrap" title="Thanh xanh là tiếng Micro. Cần nói vượt qua vạch đỏ để tự thu.">
+        <div id="thresholdLine" class="threshold-line" style="left: 18%;"></div>
+        <div id="meterBar" class="meter-bar"></div>
+      </div>
+
+      <div class="vad-controls">
+        <div>
+          <label for="thresholdSlider">Vạch đỏ lọc tiếng ồn: <span id="thresholdVal">18</span>%</label>
+          <input type="range" id="thresholdSlider" min="5" max="65" value="18" />
+        </div>
+        <div>
+          <label for="silenceDelay">Ngừng bao lâu thì tự dịch?</label>
+          <select id="silenceDelay">
+            <option value="700">0.7 giây (Nói nhanh)</option>
+            <option value="1000" selected>1.0 giây (Vừa - Mặc định)</option>
+            <option value="1500">1.5 giây (Nói chậm / suy nghĩ)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="realtimeBtn" class="btn-main btn-realtime">
+          <span>🟢</span>
+          <span id="realtimeBtnText">Bật Real-Time (Rảnh Tay)</span>
+        </button>
+
+        <button id="pttBtn" class="btn-main btn-ptt">
+          <span>🎤</span>
+          <span id="pttBtnText">Hoặc giữ Space để Nói</span>
+        </button>
+      </div>
+
+      <div class="status-row">
+        <label class="checkbox-wrap" title="Nếu bật, mỗi lần bạn ngừng nói xong 1 câu sẽ tự động xuống dòng mới">
+          <input type="checkbox" id="autoNewline" />
+          <span>Tự động xuống dòng sau mỗi lần ngắt câu</span>
+        </label>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="queueBadge" class="queue-badge">Đang xử lý: 0</span>
+          <button id="releaseMicBtn" class="btn-secondary" style="display:none;">🔇 Tắt Micro</button>
+        </div>
+      </div>
+
+      <div class="status-row" style="margin-top:6px;">
+        <div id="status" class="status">Sẵn sàng. Hãy bật Real-Time hoặc giữ Space để nói.</div>
+      </div>
+
+      <div class="latex-row">
+        <textarea id="latexOutput" placeholder="Nội dung gốc dạng Văn bản + $LaTeX$ (bạn có thể gõ/sửa trực tiếp ở đây, Enter để xuống dòng)..."></textarea>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <button id="newlineBtn" class="btn-secondary">↵ Xuống dòng</button>
+          <button id="undoBtn" class="btn-secondary">↩️ Hoàn tác</button>
+          <button id="copyBtn" class="btn-secondary">📋 Copy</button>
+          <button id="clearBtn" class="btn-secondary">🗑️ Xóa hết</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bảng Debug -->
+    <div class="debug-card">
+      <h2>
+        <span>🔍 Bảng Debug (Kiểm tra AI đã nghe gì)</span>
+        <span id="debugTime" style="font-size:12px; color:#94a3b8; font-weight:normal;"></span>
+      </h2>
+      <div class="debug-row">
+        <label style="color:#94a3b8; margin-bottom:2px;">Lời nói AI nghe được:</label>
+        <div class="debug-input-group">
+          <input type="text" id="debugHeard" placeholder="Chưa có dữ liệu thu âm..." />
+          <button id="retranslateBtn" class="btn-secondary" style="background:#38bdf8; color:#0f172a;">🔄 Dịch lại</button>
+        </div>
+        <div class="debug-meta">
+          <span>Nghe lại file WAV:</span>
+          <audio id="debugAudio" controls></audio>
+          <span id="debugAudioInfo"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lịch sử -->
+    <div class="card">
+      <label>Lịch sử các bài giải đã xóa/lưu (bấm để mở lại)</label>
+      <div id="historyList" class="history-list">
+        <span class="placeholder" style="font-size:13px;">Chưa có bài giải nào được lưu.</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const apiKeyInput = document.getElementById('apiKey');
+    const modelSelect = document.getElementById('modelSelect');
+    const langHintSelect = document.getElementById('langHint');
+    const thresholdSlider = document.getElementById('thresholdSlider');
+    const thresholdVal = document.getElementById('thresholdVal');
+    const thresholdLine = document.getElementById('thresholdLine');
+    const silenceDelaySelect = document.getElementById('silenceDelay');
+    const realtimeBtn = document.getElementById('realtimeBtn');
+    const realtimeBtnText = document.getElementById('realtimeBtnText');
+    const pttBtn = document.getElementById('pttBtn');
+    const pttBtnText = document.getElementById('pttBtnText');
+    const releaseMicBtn = document.getElementById('releaseMicBtn');
+    const autoNewlineCheckbox = document.getElementById('autoNewline');
+    const previewEl = document.getElementById('preview');
+    const meterBar = document.getElementById('meterBar');
+    const latexOutput = document.getElementById('latexOutput');
+    const statusEl = document.getElementById('status');
+    const queueBadge = document.getElementById('queueBadge');
+    const newlineBtn = document.getElementById('newlineBtn');
+    const undoBtn = document.getElementById('undoBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const debugHeardInput = document.getElementById('debugHeard');
+    const retranslateBtn = document.getElementById('retranslateBtn');
+    const debugAudio = document.getElementById('debugAudio');
+    const debugAudioInfo = document.getElementById('debugAudioInfo');
+    const debugTime = document.getElementById('debugTime');
+    const historyList = document.getElementById('historyList');
+
+    apiKeyInput.value = localStorage.getItem('gemini_math_api_key') || '';
+    apiKeyInput.addEventListener('input', () => localStorage.setItem('gemini_math_api_key', apiKeyInput.value.trim()));
+
+    const savedThreshold = localStorage.getItem('gemini_math_threshold');
+    if (savedThreshold) {
+      thresholdSlider.value = savedThreshold;
+      thresholdVal.textContent = savedThreshold;
+      thresholdLine.style.left = savedThreshold + '%';
+    }
+    thresholdSlider.addEventListener('input', () => {
+      thresholdVal.textContent = thresholdSlider.value;
+      thresholdLine.style.left = thresholdSlider.value + '%';
+      localStorage.setItem('gemini_math_threshold', thresholdSlider.value);
+    });
+
+    // Quản lý tài liệu nhiều dòng & lịch sử hoàn tác (Undo)
+    let lines = [''];
+    let undoStack = [];
+    let savedDocs = [];
+
+    let micStream = null;
+    let audioContext = null;
+    let sourceNode = null;
+    let processorNode = null;
+    let silentGainNode = null;
+    let mode = 'idle';
+    let preRollChunks = [];
+    let activeChunks = [];
+    let speechStartTime = 0;
+    let lastSoundTime = 0;
+    let currentAudioUrl = null;
+    const taskQueue = [];
+    let isProcessingQueue = false;
+
+    function saveUndoSnapshot() {
+      undoStack.push([...lines]);
+      if (undoStack.length > 30) undoStack.shift();
+    }
+
+    function performUndo() {
+      if (undoStack.length === 0) {
+        setStatus('Không còn bước nào để hoàn tác.');
+        return;
+      }
+      lines = undoStack.pop();
+      syncDocumentUI();
+      setStatus('↩️ Đã hoàn tác lại bước trước.');
+    }
+
+    function syncDocumentUI() {
+      if (lines.length === 0) lines = [''];
+      latexOutput.value = lines.join('\n');
+      renderNotebook();
+    }
+
+    // Render văn bản hỗn hợp + $LaTeX$ từng dòng
+    function renderLineContent(container, text) {
+      const trimmed = text.trim();
+      if (!trimmed) {
+        container.innerHTML = '&nbsp;';
+        return;
+      }
+
+      // Kiểm tra xem dòng có phải là 1 biểu thức toán thuần túy không (chỉ có $...$ hoặc $$...$$)
+      const pureDisplayMatch = trimmed.match(/^\$\$([\s\S]+)\$\$$/);
+      const pureInlineMatch = trimmed.match(/^\$([^\$]+)\$$/);
+      if (pureDisplayMatch || pureInlineMatch) {
+        const mathCode = (pureDisplayMatch ? pureDisplayMatch[1] : pureInlineMatch[1]).trim();
+        if (window.katex) {
+          katex.render(mathCode, container, { throwOnError: false, displayMode: true });
+        } else {
+          container.textContent = text;
+        }
+        return;
+      }
+
+      // Dòng hỗn hợp (chữ + công thức $...$)
+      const tokens = text.split(/(\$\$[\s\S]+?\$\$|\$[^\$]+?\$)/g);
+      tokens.forEach(token => {
+        if (!token) return;
+        if (token.startsWith('$$') && token.endsWith('$$')) {
+          const span = document.createElement('span');
+          if (window.katex) katex.render(token.slice(2, -2), span, { throwOnError: false, displayMode: true });
+          else span.textContent = token;
+          container.appendChild(span);
+        } else if (token.startsWith('$') && token.endsWith('$')) {
+          const span = document.createElement('span');
+          if (window.katex) katex.render(token.slice(1, -1), span, { throwOnError: false, displayMode: false });
+          else span.textContent = token;
+          container.appendChild(span);
+        } else {
+          container.appendChild(document.createTextNode(token));
+        }
+      });
+    }
+
+    function renderNotebook() {
+      const fullText = lines.join('\n').trim();
+      if (!fullText && lines.length <= 1) {
+        previewEl.innerHTML = '<span class="placeholder">Bài giải của bạn sẽ hiện dần ở đây (tất cả các dòng được giữ lại cho tới khi bạn xóa)...</span>';
+        return;
+      }
+
+      previewEl.innerHTML = '';
+      lines.forEach((lineText, idx) => {
+        const div = document.createElement('div');
+        const isLast = idx === lines.length - 1;
+        div.className = 'doc-line' + (isLast ? ' active-line' : '');
+        renderLineContent(div, lineText);
+
+        if (isLast) {
+          const cursor = document.createElement('span');
+          cursor.className = 'cursor-dot';
+          cursor.title = 'Dòng hiện tại đang viết';
+          div.appendChild(cursor);
+        }
+        previewEl.appendChild(div);
+      });
+
+      // Tự động cuộn xuống dòng mới nhất
+      previewEl.scrollTop = previewEl.scrollHeight;
+    }
+
+    latexOutput.addEventListener('input', () => {
+      lines = latexOutput.value.split('\n');
+      if (lines.length === 0) lines = [''];
+      renderNotebook();
+    });
+
+    function archiveCurrentDoc() {
+      const content = lines.join('\n').trim();
+      if (!content) return;
+      if (savedDocs.length > 0 && savedDocs[0] === content) return;
+      savedDocs.unshift(content);
+      if (savedDocs.length > 15) savedDocs.pop();
+
+      historyList.innerHTML = '';
+      savedDocs.forEach(docText => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.textContent = docText;
+        div.onclick = () => {
+          saveUndoSnapshot();
+          lines = docText.split('\n');
+          syncDocumentUI();
+        };
+        historyList.appendChild(div);
+      });
+    }
+
+    function updateQueueBadge() {
+      const total = taskQueue.length + (isProcessingQueue ? 1 : 0);
+      if (total > 0) {
+        queueBadge.style.display = 'inline-block';
+        queueBadge.textContent = `⏳ Đang dịch: ${total}`;
+      } else {
+        queueBadge.style.display = 'none';
+      }
+    }
+
+    function setStatus(msg, type = 'normal') {
+      statusEl.textContent = msg;
+      statusEl.className = 'status' + (type === 'error' ? ' error' : type === 'speaking' ? ' speaking' : '');
+    }
+
+    async function ensureAudioPipeline() {
+      if (micStream && micStream.getTracks().every(t => t.readyState === 'live') && processorNode) {
+        if (audioContext.state === 'suspended') await audioContext.resume();
+        return;
+      }
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      releaseMicBtn.style.display = 'inline-block';
+
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioContext.state === 'suspended') await audioContext.resume();
+
+      sourceNode = audioContext.createMediaStreamSource(micStream);
+      processorNode = audioContext.createScriptProcessor(2048, 1, 1);
+      silentGainNode = audioContext.createGain();
+      silentGainNode.gain.value = 0;
+
+      processorNode.onaudioprocess = handleAudioProcess;
+      sourceNode.connect(processorNode);
+      processorNode.connect(silentGainNode);
+      silentGainNode.connect(audioContext.destination);
+    }
+
+    function stopAudioPipeline() {
+      mode = 'idle';
+      if (processorNode) { processorNode.disconnect(); processorNode = null; }
+      if (silentGainNode) { silentGainNode.disconnect(); silentGainNode = null; }
+      if (sourceNode) { sourceNode.disconnect(); sourceNode = null; }
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+      meterBar.style.width = '0%';
+      releaseMicBtn.style.display = 'none';
+      realtimeBtn.classList.remove('active');
+      realtimeBtnText.textContent = 'Bật Real-Time (Rảnh Tay)';
+      pttBtn.disabled = false;
+      pttBtn.classList.remove('recording');
+      pttBtnText.textContent = 'Hoặc giữ Space để Nói';
+    }
+
+    releaseMicBtn.addEventListener('click', () => {
+      stopAudioPipeline();
+      setStatus('Đã tắt Micro.');
+    });
+
+    function handleAudioProcess(event) {
+      const input = event.inputBuffer.getChannelData(0);
+      const chunk = new Float32Array(input);
+
+      let sumSquares = 0;
+      for (let i = 0; i < chunk.length; i++) sumSquares += chunk[i] * chunk[i];
+      const rms = Math.sqrt(sumSquares / chunk.length);
+      const level = Math.min(100, Math.round(Math.sqrt(rms) * 145));
+      const threshold = Number(thresholdSlider.value);
+
+      if (mode !== 'idle') {
+        meterBar.style.width = level + '%';
+        if (level >= threshold) meterBar.classList.add('loud');
+        else meterBar.classList.remove('loud');
+      } else {
+        meterBar.style.width = '0%';
+      }
+
+      const maxPreRollChunks = Math.max(6, Math.ceil((0.5 * audioContext.sampleRate) / chunk.length));
+      const now = Date.now();
+
+      if (mode === 'ptt_recording') {
+        activeChunks.push(chunk);
+        return;
+      }
+
+      if (mode === 'realtime_listening') {
+        preRollChunks.push(chunk);
+        if (preRollChunks.length > maxPreRollChunks) preRollChunks.shift();
+
+        if (level >= threshold) {
+          mode = 'realtime_speaking';
+          activeChunks = [...preRollChunks];
+          preRollChunks = [];
+          speechStartTime = now;
+          lastSoundTime = now;
+          setStatus('🔴 Đang nghe bạn đọc...', 'speaking');
+        }
+        return;
+      }
+
+      if (mode === 'realtime_speaking') {
+        activeChunks.push(chunk);
+        if (level >= threshold) {
+          lastSoundTime = now;
+        } else {
+          const silenceElapsed = now - lastSoundTime;
+          const silenceLimit = Number(silenceDelaySelect.value);
+          if (silenceElapsed >= silenceLimit) {
+            const speechDuration = lastSoundTime - speechStartTime;
+            const capturedChunks = activeChunks;
+            activeChunks = [];
+            preRollChunks = [];
+            mode = 'realtime_listening';
+
+            if (speechDuration >= 300) {
+              setStatus('🟢 Đang lắng nghe câu tiếp theo...');
+              enqueueAudioChunks(capturedChunks, audioContext.sampleRate);
+            } else {
+              setStatus('🟢 Đang lắng nghe...');
+            }
+          }
+        }
+      }
+    }
+
+    function downsampleBuffer(buffer, inputRate, outputRate = 16000) {
+      if (outputRate >= inputRate) return buffer;
+      const ratio = inputRate / outputRate;
+      const newLength = Math.round(buffer.length / ratio);
+      const result = new Float32Array(newLength);
+      let offsetResult = 0;
+      let offsetBuffer = 0;
+      while (offsetResult < result.length) {
+        const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
+        let accum = 0, count = 0;
+        for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i++) {
+          accum += buffer[i];
+          count++;
+        }
+        result[offsetResult] = count > 0 ? accum / count : 0;
+        offsetResult++;
+        offsetBuffer = nextOffsetBuffer;
+      }
+      return result;
+    }
+
+    function encodeWAV(samples, sampleRate = 16000) {
+      const buffer = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buffer);
+      const writeString = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeString(36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++, offset += 2) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      }
+      return new Blob([view], { type: 'audio/wav' });
+    }
+
+    function enqueueAudioChunks(chunks, sampleRate) {
+      if (!chunks || chunks.length === 0) return;
+      const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
+      const merged = new Float32Array(totalLen);
+      let pos = 0;
+      for (const c of chunks) {
+        merged.set(c, pos);
+        pos += c.length;
+      }
+      const downsampled = downsampleBuffer(merged, sampleRate, 16000);
+      const wavBlob = encodeWAV(downsampled, 16000);
+      const durationSec = (downsampled.length / 16000).toFixed(1);
+
+      if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+      currentAudioUrl = URL.createObjectURL(wavBlob);
+      debugAudio.src = currentAudioUrl;
+      debugAudioInfo.textContent = `(${(wavBlob.size / 1024).toFixed(1)} KB, ${durationSec}s)`;
+
+      taskQueue.push({ audioBlob: wavBlob, mimeType: 'audio/wav' });
+      processQueue();
+    }
+
+    async function processQueue() {
+      if (isProcessingQueue || taskQueue.length === 0) return;
+      isProcessingQueue = true;
+      updateQueueBadge();
+      try {
+        while (taskQueue.length > 0) {
+          const task = taskQueue.shift();
+          updateQueueBadge();
+          await callGemini(task);
+        }
+      } finally {
+        isProcessingQueue = false;
+        updateQueueBadge();
+      }
+    }
+
+    realtimeBtn.addEventListener('click', async () => {
+      if (mode === 'realtime_listening' || mode === 'realtime_speaking') {
+        mode = 'idle';
+        realtimeBtn.classList.remove('active');
+        realtimeBtnText.textContent = 'Bật Real-Time (Rảnh Tay)';
+        pttBtn.disabled = false;
+        meterBar.style.width = '0%';
+        setStatus('Đã tạm dừng Real-Time.');
+        return;
+      }
+      if (!apiKeyInput.value.trim()) {
+        setStatus('Vui lòng nhập Google Gemini API Key trước!', 'error');
+        apiKeyInput.focus();
+        return;
+      }
+      try {
+        setStatus('⏳ Đang bật Micro Real-Time...');
+        await ensureAudioPipeline();
+        preRollChunks = [];
+        activeChunks = [];
+        mode = 'realtime_listening';
+        realtimeBtn.classList.add('active');
+        realtimeBtnText.textContent = '⏹️ Dừng Real-Time';
+        pttBtn.disabled = true;
+        setStatus('🟢 Đang lắng nghe... Hãy bắt đầu đọc bài giải!');
+      } catch (err) {
+        console.error(err);
+        setStatus('Không truy cập được Micro!', 'error');
+      }
+    });
+
+    async function startPTT() {
+      if (mode !== 'idle') return;
+      if (!apiKeyInput.value.trim()) {
+        setStatus('Vui lòng nhập Google Gemini API Key trước!', 'error');
+        apiKeyInput.focus();
+        return;
+      }
+      try {
+        await ensureAudioPipeline();
+        activeChunks = [];
+        mode = 'ptt_recording';
+        speechStartTime = Date.now();
+        pttBtn.classList.add('recording');
+        pttBtnText.textContent = '🔴 ĐANG THU — Thả Space để dịch';
+        setStatus('🔴 Đang thu âm...', 'speaking');
+      } catch (err) {
+        console.error(err);
+        setStatus('Không truy cập được Micro!', 'error');
+      }
+    }
+
+    function stopPTT() {
+      if (mode !== 'ptt_recording') return;
+      setTimeout(() => {
+        if (mode !== 'ptt_recording') return;
+        const duration = Date.now() - speechStartTime;
+        const captured = activeChunks;
+        activeChunks = [];
+        mode = 'idle';
+        pttBtn.classList.remove('recording');
+        pttBtnText.textContent = 'Hoặc giữ Space để Nói';
+        meterBar.style.width = '0%';
+
+        if (duration < 350) {
+          setStatus('Giữ phím lâu hơn một chút nhé.');
+          return;
+        }
+        setStatus('⏳ Đang dịch...');
+        enqueueAudioChunks(captured, audioContext.sampleRate);
+      }, 200);
+    }
+
+    pttBtn.addEventListener('click', () => {
+      if (mode === 'ptt_recording') stopPTT();
+      else if (mode === 'idle') startPTT();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !e.repeat) {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (mode === 'realtime_listening' || mode === 'realtime_speaking') return;
+        e.preventDefault();
+        startPTT();
+      }
+    });
+    document.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (mode !== 'ptt_recording') return;
+        e.preventDefault();
+        stopPTT();
+      }
+    });
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function buildSystemPrompt() {
+      const langHint = langHintSelect.value;
+      let langInstruction = 'Người nói có thể nói Tiếng Việt, Tiếng Anh, hoặc pha trộn cả hai.';
+      if (langHint === 'vi') langInstruction = 'Người nói đang ưu tiên Tiếng Việt (có chêm ký hiệu toán học).';
+      else if (langHint === 'en') langInstruction = 'Người nói đang ưu tiên Tiếng Anh.';
+
+      return `Bạn là trợ lý ghi chép bài giải toán nhiều dòng theo thời gian thực (hỗ trợ cả văn bản lập luận và công thức $LaTeX$).
+Nhiệm vụ của bạn trả về JSON gồm 3 trường:
+- "heard": Chép chính xác những gì nghe được trong âm thanh.
+- "action": Một trong các lệnh sau:
+  * "NEWLINE": Khi người dùng CHỈ nói lệnh xuống dòng ("xuống dòng", "dòng mới", "new line", "next line"). Lúc này "text" để rỗng "".
+  * "NEWLINE_AND_APPEND": Khi người dùng bắt đầu câu bằng lệnh xuống dòng rồi đọc tiếp nội dung (VD: "xuống dòng, ta có Delta bằng 9", "dòng mới x bằng 2"). Lúc này "text" chỉ chứa phần nội dung sau chữ xuống dòng!
+  * "CLEAR_ALL": Khi người dùng CHỈ nói lệnh xóa toàn bộ ("xóa hết", "xóa bảng", "công thức mới", "làm lại từ đầu", "clear all").
+  * "DELETE_LINE": Khi người dùng nói "xóa dòng", "xóa dòng này", "delete line".
+  * "UNDO": Khi người dùng nói "quay lại", "hoàn tác", "undo".
+  * "NO_SPEECH": Khi âm thanh chỉ là tiếng ồn / im lặng.
+  * "APPEND": Tất cả các trường hợp đọc nội dung toán học hoặc văn bản lập luận thông thường.
+- "text": Nội dung dòng đã chuyển hóa thành Văn bản + $LaTeX$.
+
+${langInstruction}
+
+QUY TẮC ĐỊNH DẠNG VĂN BẢN + $LATEX$ (RẤT QUAN TRỌNG):
+1. KẾT HỢP VĂN BẢN VÀ TOÁN:
+   - Nếu câu hoàn toàn là biểu thức/phương trình toán (không có chữ lập luận): bọc trọn vẹn trong dấu $...$.
+     VD: "2x bình phương trừ 5x cộng 2 bằng 0" -> "$2x^2 - 5x + 2 = 0$"
+   - Nếu câu có văn bản lập luận tiếng Việt/Anh (như "Gọi...", "Đặt...", "Ta có...", "Vì...", "nên...", "Suy ra...", "Với điều kiện...", "Vậy..."): GIỮ NGUYÊN phần văn bản tự nhiên, và CHỈ bọc các biến/biểu thức toán học trong dấu $...$!
+     VD: "Gọi x1, x2 là hai nghiệm của phương trình" -> "Gọi $x_1, x_2$ là hai nghiệm của phương trình"
+     VD: "Đặt t bằng x bình phương với điều kiện t lớn hơn hoặc bằng 0" -> "Đặt $t = x^2$ với điều kiện $t \\ge 0$"
+     VD: "Vì Delta lớn hơn 0 nên phương trình có hai nghiệm phân biệt" -> "Vì $\\Delta > 0$ nên phương trình có hai nghiệm phân biệt"
+     VD: "Ta có x cộng 1 tất cả trên 2 bằng 3" -> "Ta có $\\frac{x + 1}{2} = 3$"
+   - Nếu người dùng nói "xuống dòng" Ở GIỮA câu (VD: "Ta có x bằng 2 xuống dòng vậy nghiệm là 2"): hãy chèn ký tự xuống dòng \\n vào trong "text" ("Ta có $x = 2$\\nVậy nghiệm là $2$").
+
+2. QUY TẮC KỶ LUẬT CHẶT CHẼ (STRICT LITERAL FIDELITY):
+   - Không tự thêm "dx" nếu người nói không đọc "dx" / "đê ích".
+   - Dấu căn: mọi thứ sau "căn bậc hai của ..." nằm bên trong \\sqrt{...} tới khi gặp "ngoài căn", "hết căn", "sau đó", "rồi", "đóng ngoặc", hoặc "bằng". Nếu nói "căn bậc 2" mà thiếu "của ...", xuất "\\sqrt{\\square}". Chỉ "căn 2" hoặc "căn bậc hai của 2" mới ra \\sqrt{2}.
+   - Chỉ số dưới: "x chỉ số n cộng 1" -> x_{n+1}; "x n cộng 1" -> x_n + 1.
+   - Biến tiếng Việt: "i ngắn" / "y ngắn" -> LUÔN là "i"; "y dài" -> LUÔN là "y". Bỏ chữ "biến" nếu người nói dùng như "biến i ngắn".
+   - Tự sửa khi nói nhầm: bỏ từ đệm ("à", "ừm", "ờ"). Khi có "à nhầm", "nhầm", "nhầm nhầm", "sửa thành", "tức là": XÓA HẲN cụm sai đứng trước và thay bằng cụm đứng sau (không giữ cả hai).
+
+3. CẬP NHẬT DÒNG HIỆN TẠI (KHI APPEND):
+   - Nếu được cung cấp "Dòng hiện tại đang có", bạn hãy ghép nối tự nhiên, chỉnh sửa, hoặc bọc phân số/căn lên dòng đó sao cho mạch lạc nhất và trả về TOÀN BỘ nội dung mới của dòng đó trong trường "text" (trừ khi lệnh là NEWLINE_AND_APPEND thì chỉ trả về dòng mới).`;
+    }
+
+    async function callGemini({ audioBlob = null, mimeType = null, manualText = null }) {
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) return;
+
+      const startTime = performance.now();
+      try {
+        const model = modelSelect.value;
+        const isAutoNewline = autoNewlineCheckbox.checked;
+        const currentLineText = isAutoNewline ? '' : (lines[lines.length - 1] || '').trim();
+
+        let parts = [];
+        if (manualText !== null) {
+          const prompt = currentLineText
+            ? `Dòng hiện tại đang là: "${currentLineText}". Hãy xử lý câu đọc: "${manualText}" (nối tiếp/chỉnh sửa dòng hiện tại hoặc thực hiện lệnh NEWLINE/CLEAR_ALL...).`
+            : `Hãy chuyển câu đọc sau thành văn bản + $LaTeX$ (hoặc thực hiện lệnh nếu có): "${manualText}".`;
+          parts.push({ text: prompt });
+        } else {
+          const base64Audio = await blobToBase64(audioBlob);
+          const prompt = currentLineText
+            ? `Dòng hiện tại đang là: "${currentLineText}". Hãy nghe đoạn âm thanh sau để nối tiếp/chỉnh sửa dòng hiện tại, hoặc thực hiện lệnh nếu người nói đọc "xuống dòng", "xóa hết", "xóa dòng", "quay lại".`
+            : `Dòng hiện tại đang trống. Hãy nghe âm thanh, chép vào "heard", chọn "action" và xuất nội dung vào "text".`;
+          parts.push({ text: prompt });
+          parts.push({ inlineData: { mimeType: mimeType, data: base64Audio } });
+        }
+
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
+              contents: [{ parts }],
+              generationConfig: {
+                temperature: 0.0,
+                responseMimeType: 'application/json',
+                responseSchema: {
+                  type: 'OBJECT',
+                  properties: {
+                    heard: { type: 'STRING' },
+                    action: {
+                      type: 'STRING',
+                      enum: ['APPEND', 'NEWLINE', 'NEWLINE_AND_APPEND', 'CLEAR_ALL', 'DELETE_LINE', 'UNDO', 'NO_SPEECH']
+                    },
+                    text: { type: 'STRING' }
+                  },
+                  required: ['heard', 'action', 'text']
+                },
+                thinkingConfig: { thinkingLevel: 'LOW' }
+              }
+            })
+          }
+        );
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error?.message || `Lỗi API (${response.status})`);
+
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const parsed = JSON.parse(rawText);
+
+        const heard = (parsed.heard || '').trim();
+        const action = parsed.action || 'APPEND';
+        let outText = (parsed.text || '').replace(/^```(latex|markdown)?\s*/i, '').replace(/```$/i, '').trim();
+
+        const elapsed = ((performance.now() - startTime) / 1000).toFixed(2);
+        debugTime.textContent = `Xử lý trong ${elapsed}s | Lệnh: ${action}`;
+        debugHeardInput.value = heard || '(Tiếng ồn / không có lời)';
+
+        if (action === 'NO_SPEECH') {
+          if (mode === 'realtime_listening') setStatus('🟢 Đang lắng nghe...');
+          else setStatus('Không nghe rõ lời nào.', 'error');
+          return;
+        }
+
+        if (action === 'UNDO') {
+          performUndo();
+          return;
+        }
+
+        if (action === 'CLEAR_ALL') {
+          archiveCurrentDoc();
+          saveUndoSnapshot();
+          lines = [''];
+          syncDocumentUI();
+          setStatus('🧹 Đã lưu bài cũ vào Lịch sử và xóa sạch bảng!');
+          return;
+        }
+
+        if (action === 'DELETE_LINE') {
+          saveUndoSnapshot();
+          if (lines.length > 1) lines.pop();
+          else lines[0] = '';
+          syncDocumentUI();
+          setStatus('🗑️ Đã xóa dòng cuối.');
+          return;
+        }
+
+        if (action === 'NEWLINE') {
+          saveUndoSnapshot();
+          if ((lines[lines.length - 1] || '').trim() !== '') {
+            lines.push('');
+          }
+          syncDocumentUI();
+          setStatus('↵ Đã xuống dòng mới. Mời bạn đọc tiếp!');
+          return;
+        }
+
+        if (action === 'NEWLINE_AND_APPEND') {
+          saveUndoSnapshot();
+          const newParts = outText.split('\n');
+          if ((lines[lines.length - 1] || '').trim() === '') {
+            lines.pop();
+          }
+          lines.push(...newParts);
+          syncDocumentUI();
+          setStatus('✅ Đã xuống dòng và ghi xong!');
+          return;
+        }
+
+        // Trường hợp APPEND bình thường
+        if (!outText) return;
+        saveUndoSnapshot();
+        const splitParts = outText.split('\n');
+
+        if (isAutoNewline && (lines[lines.length - 1] || '').trim() !== '') {
+          lines.push(...splitParts);
+        } else {
+          lines[lines.length - 1] = splitParts[0];
+          if (splitParts.length > 1) {
+            lines.push(...splitParts.slice(1));
+          }
+        }
+        syncDocumentUI();
+        setStatus(mode === 'realtime_listening' ? '✅ Đã ghi! Đọc tiếp hoặc nói "xuống dòng".' : '✅ Đã ghi xong!');
+      } catch (err) {
+        console.error(err);
+        setStatus(`Lỗi: ${err.message}`, 'error');
+      }
+    }
+
+    retranslateBtn.addEventListener('click', () => {
+      const text = debugHeardInput.value.trim();
+      if (!text) return;
+      taskQueue.push({ manualText: text });
+      processQueue();
+    });
+
+    newlineBtn.addEventListener('click', () => {
+      saveUndoSnapshot();
+      lines.push('');
+      syncDocumentUI();
+      setStatus('↵ Đã xuống dòng mới.');
+    });
+
+    undoBtn.addEventListener('click', performUndo);
+
+    copyBtn.addEventListener('click', () => {
+      if (!latexOutput.value.trim()) return;
+      navigator.clipboard.writeText(latexOutput.value);
+      setStatus('📋 Đã copy toàn bộ bài giải!');
+    });
+
+    clearBtn.addEventListener('click', () => {
+      archiveCurrentDoc();
+      saveUndoSnapshot();
+      lines = [''];
+      syncDocumentUI();
+      setStatus('Đã lưu vào Lịch sử và xóa sạch bảng.');
+    });
+  </script>
+</body>
+</html>
