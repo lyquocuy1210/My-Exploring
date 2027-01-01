@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Math Voice AI - Full Training &amp; Guide Pipeline (v10)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --danger: #ef4444;
+      --success: #10b981;
+      --success-hover: #059669;
+      --warn: #f59e0b;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 0 14px 48px;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Thanh điều hướng nhanh */
+    .quick-nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      width: 100%;
+      max-width: 1080px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 14px 14px;
+      padding: 8px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+    .nav-link {
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: #f1f5f9;
+    }
+    .nav-link:hover { background: #e0e7ff; color: var(--primary); }
+
+    .container {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+      scroll-margin-top: 56px;
+    }
+    h1 { margin: 0 0 4px; font-size: 20px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    h2 { margin: 0 0 4px; font-size: 16.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    h3 { margin: 12px 0 8px; font-size: 14.5px; color: #1e293b; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+    .badge {
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+    .badge-green { background: #dcfce7; color: #166534; }
+    .badge-blue { background: #e0e7ff; color: #3730a3; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+
+    .warning-banner {
+      display: none;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13.5px;
+    }
+
+    .notebook-box {
+      min-height: 180px;
+      max-height: 360px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 18px;
+      line-height: 1.7;
+      margin-top: 12px;
+    }
+    .doc-line { padding: 5px 10px; border-radius: 8px; word-wrap: break-word; }
+    .doc-line.active-line { background: #f1f5f9; border-left: 3px solid var(--primary); }
+    .doc-line .katex-display { margin: 2px 0; text-align: left; }
+    .live-preview-span {
+      background: #dbeafe;
+      color: #1e3a8a;
+      padding: 2px 6px;
+      border-radius: 6px;
+      border-bottom: 2px dashed #3b82f6;
+    }
+    .cursor-dot {
+      display: inline-block;
+      width: 2px;
+      height: 1.1em;
+      background: var(--primary);
+      vertical-align: text-bottom;
+      margin-left: 4px;
+      animation: blink 0.9s step-end infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+    .placeholder { color: var(--muted); font-size: 14px; margin: auto; }
+
+    .status-strip {
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .fired-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #38bdf8;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-family: monospace;
+    }
+    .speed-badge {
+      font-size: 12px;
+      background: #1e293b;
+      color: #34d399;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-family: monospace;
+    }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+    .btn-main {
+      flex: 1;
+      min-width: 220px;
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      color: white;
+      background: var(--success);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-main:hover { background: var(--success-hover); }
+    .btn-main.active { background: var(--danger); animation: pulse-green 1.5s infinite; }
+    @keyframes pulse-green {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .checkbox-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .checkbox-wrap input { width: 16px; height: 16px; cursor: pointer; }
+
+    .latex-row { display: flex; gap: 8px; margin-top: 12px; }
+    textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      resize: vertical;
+      line-height: 1.5;
+      outline: none;
+    }
+    textarea:focus, input:focus, select:focus { border-color: var(--primary); }
+    .latex-row textarea { min-height: 82px; }
+
+    .btn-secondary {
+      padding: 7px 11px;
+      background: #e2e8f0;
+      color: var(--text);
+      border: none;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #4338ca; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: var(--success-hover); }
+    .btn-danger { background: #fee2e2; color: #991b1b; }
+    .btn-danger:hover { background: #fecaca; }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .toolbar-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    select, input[type="text"], input[type="date"] {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      background: #fff;
+    }
+
+    .table-wrap {
+      max-height: 300px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { background: #f8fafc; position: sticky; top: 0; font-size: 12px; color: var(--muted); z-index: 1; }
+    .edited-row { background: #fffbeb; }
+    .cell-input {
+      width: 100%;
+      padding: 5px 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-family: ui-monospace, monospace;
+    }
+    .mini-btn {
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .mini-btn:hover { background: #f1f5f9; }
+
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      align-items: end;
+      margin-bottom: 12px;
+      padding: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    label.field-lbl { display: block; font-size: 11.5px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    .grid-form input, .grid-form select { width: 100%; }
+
+    /* Hộp cảnh báo lỗi tiềm năng (tối đa 5/ngày) */
+    .potential-box {
+      display: none;
+      margin-top: 10px;
+      padding: 12px 14px;
+      background: #fff7ed;
+      border: 1px solid #fdba74;
+      border-radius: 12px;
+    }
+    .potential-item {
+      padding: 8px 10px;
+      background: #ffffff;
+      border: 1px solid #fed7aa;
+      border-radius: 8px;
+      margin-top: 6px;
+      font-size: 13px;
+    }
+    .split-staging {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 8px;
+    }
+    @media (max-width: 820px) { .split-staging { grid-template-columns: 1fr; } }
+    .staging-pane {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+  </style>
+</head>
+<body>
+  <nav class="quick-nav">
+    <a class="nav-link" href="#sec-voice">🎙️ 1. Đọc &amp; Ghi</a>
+    <a class="nav-link" href="#sec-logs">📅 2. Nhật Ký &amp; Prompt AI Mạnh</a>
+    <a class="nav-link" href="#sec-review">🕵️ 3. Cổng Giám Định (2 Khung)</a>
+    <a class="nav-link" href="#sec-db">🗄️ 4. Kho Luật (0+)</a>
+    <a class="nav-link" href="#sec-guide">📖 5. Tra Cứu Cách Đọc</a>
+  </nav>
+
+  <div class="container">
+    <div id="fileWarning" class="warning-banner">
+      ⚠️ <b>Bạn đang mở qua <code>file://</code>.</b> Hãy mở qua <code>http://localhost:8000/toan-training-v10.html</code> để Web Speech API hoạt động!
+    </div>
+
+    <!-- SECTION 1: ĐỌC & GHI NHẬT KÝ -->
+    <div id="sec-voice" class="card">
+      <h1>🎙️ Trạm Luyện Local AI &amp; Chuẩn Hóa Cách Đọc <span class="badge badge-green">v10</span></h1>
+      <p class="subtitle">Đọc toán tức thì &lt; 1ms $\rightarrow$ Sửa tay làm mẫu $\rightarrow$ Nhờ AI mạnh tạo 2 khung dữ liệu $\rightarrow$ Giám định &amp; Tra cứu.</p>
+
+      <div id="preview" class="notebook-box">
+        <span class="placeholder">Hãy bật Micro và đọc thử để thu thập dữ liệu luyện AI của riêng bạn...</span>
+      </div>
+
+      <div class="status-strip">
+        <div class="fired-pills">
+          <span id="rawMonitor" style="color:#94a3b8;">🎙️ Sẵn sàng.</span>
+          <span id="firedContainer"></span>
+        </div>
+        <span id="speedBadge" class="speed-badge">⚡ 0 ms</span>
+      </div>
+
+      <div class="controls">
+        <button id="toggleBtn" class="btn-main">
+          <span>🟢</span>
+          <span id="toggleBtnText">Bắt Đầu Nghe</span>
+        </button>
+
+        <select id="speechLang">
+          <option value="vi-VN">Tiếng Việt (vi-VN)</option>
+          <option value="en-US">English (en-US)</option>
+        </select>
+
+        <label class="checkbox-wrap">
+          <input type="checkbox" id="autoNewline" />
+          <span>Tự xuống dòng sau mỗi câu</span>
+        </label>
+      </div>
+
+      <div class="latex-row">
+        <textarea id="latexOutput" placeholder="Kết quả (sửa trực tiếp ở đây nếu sai — Nhật ký bên dưới sẽ tự động ghi nhận đáp án chốt của bạn)..."></textarea>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <button id="newlineBtn" class="btn-secondary">↵ Xuống dòng</button>
+          <button id="undoBtn" class="btn-secondary">↩️ Hoàn tác</button>
+          <button id="copyBtn" class="btn-secondary">📋 Copy</button>
+          <button id="clearBtn" class="btn-secondary">🗑️ Xóa bảng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 2: NHẬT KÝ THEO NGÀY & XUẤT PROMPT CHO AI MẠNH -->
+    <div id="sec-logs" class="card">
+      <div class="toolbar">
+        <div>
+          <h2>📅 Bước 1 &amp; 2: Nhật Ký Theo Ngày &amp; Xuất Dữ Liệu Cho AI Mạnh <span id="logCountBadge" class="badge badge-blue">0 mẫu</span></h2>
+          <p class="subtitle">AI mạnh sẽ phân tích Log + Kho luật + Kho tra cứu hiện tại, đóng vai trò đề xuất cho Người Giám Định và trả về đúng <b>2 khung văn bản thuần túy</b>.</p>
+        </div>
+        <div class="toolbar-group">
+          <select id="dateSelect"></select>
+          <label class="checkbox-wrap" style="font-size:12.5px;">
+            <input type="checkbox" id="onlyEditedFilter" />
+            <span>Chỉ hiện câu có sửa</span>
+          </label>
+          <button id="copyPromptBtn" class="btn-secondary btn-primary">📋 Copy Prompt Toàn Diện gửi AI Mạnh</button>
+          <button id="exportLogsBtn" class="btn-secondary">📥 Tải Log ngày</button>
+          <button id="exportAllLogsBtn" class="btn-secondary">📦 Tải tất cả ngày</button>
+          <button id="clearDayLogsBtn" class="btn-secondary btn-danger">🗑️ Xóa log ngày</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:72px;">Giờ</th>
+              <th style="width:23%;">Nghe được (Raw STT)</th>
+              <th style="width:23%;">Local dịch ra</th>
+              <th style="width:29%;">Kết quả chốt (Sửa trực tiếp làm mẫu chuẩn)</th>
+              <th>Luật đã chạy</th>
+              <th style="width:44px;">Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="logsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SECTION 3: CỔNG GIÁM ĐỊNH 2 KHUNG -->
+    <div id="sec-review" class="card">
+      <div class="toolbar">
+        <div>
+          <h2>🕵️ Bước 3: Cổng Giám Định 2 Khung (Human-in-the-Loop)</h2>
+          <p class="subtitle">Dán riêng <b>Khung 1</b> (Luật + Lỗi tiềm năng) và <b>Khung 2</b> (Cách đọc chuẩn) từ AI mạnh để bạn kiểm duyệt trước khi nhập vào máy.</p>
+        </div>
+        <button id="clearAllStagingBtn" class="btn-secondary">🧹 Dọn sạch Cổng Giám Định</button>
+      </div>
+
+      <div class="split-staging">
+        <!-- Dán Khung 1 -->
+        <div class="staging-pane">
+          <div class="toolbar" style="margin-bottom:6px;">
+            <b style="font-size:13.5px;">📦 Khung 1: Dữ liệu luyện AI &amp; Lỗi tiềm năng</b>
+            <div class="toolbar-group">
+              <input type="file" id="stagingFile1" accept=".json,.txt" style="display:none;" />
+              <button id="uploadStg1Btn" class="btn-secondary">📂 Mở file</button>
+              <button id="parseStg1Btn" class="btn-secondary btn-primary">🔍 Soi Khung 1</button>
+            </div>
+          </div>
+          <textarea id="stagingInput1" rows="4" placeholder='Dán Khung 1 (JSON gồm "rules" và tối đa 5 "potentialErrors") vào đây...'></textarea>
+        </div>
+
+        <!-- Dán Khung 2 -->
+        <div class="staging-pane">
+          <div class="toolbar" style="margin-bottom:6px;">
+            <b style="font-size:13.5px;">📖 Khung 2: Cách đọc chuẩn khuyên dùng</b>
+            <div class="toolbar-group">
+              <input type="file" id="stagingFile2" accept=".json,.txt" style="display:none;" />
+              <button id="uploadStg2Btn" class="btn-secondary">📂 Mở file</button>
+              <button id="parseStg2Btn" class="btn-secondary btn-primary">🔍 Soi Khung 2</button>
+            </div>
+          </div>
+          <textarea id="stagingInput2" rows="4" placeholder='Dán Khung 2 (JSON mảng cách đọc chuẩn toán học) vào đây...'></textarea>
+        </div>
+      </div>
+
+      <!-- Bảng Cảnh báo Lỗi Tiềm Năng (Tối đa 5 lỗi/ngày) -->
+      <div id="potentialErrorsBox" class="potential-box">
+        <div class="toolbar" style="margin-bottom:4px;">
+          <b style="color:#9a3412;">⚠️ Cảnh Báo Lỗi Tiềm Năng Từ AI Mạnh (Tối đa 5 lỗi/ngày):</b>
+          <span id="potentialCountBadge" class="badge badge-amber">0 lỗi</span>
+        </div>
+        <div id="potentialErrorsList"></div>
+      </div>
+
+      <!-- Bảng Giám định Khung 1: Luật đề xuất -->
+      <div class="toolbar" style="margin-top:14px; margin-bottom:6px;">
+        <h3>🔹 Giám định Luật Local AI (Khung 1) <span id="stg1Badge" class="badge badge-blue">0 chờ duyệt</span></h3>
+        <button id="approveAllStg1Btn" class="btn-secondary btn-success">✅ Duyệt toàn bộ Khung 1</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Trạng thái / Rủi ro</th>
+              <th>Nghe (target)</th>
+              <th>Đổi thành (replace)</th>
+              <th>Trước (prevAny)</th>
+              <th>Sau (nextAny)</th>
+              <th style="width:62px;">Điểm</th>
+              <th>Lý do của AI</th>
+              <th style="width:108px;">Giám định</th>
+            </tr>
+          </thead>
+          <tbody id="stg1TableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Bảng Giám định Khung 2: Cách đọc chuẩn -->
+      <div class="toolbar" style="margin-top:16px; margin-bottom:6px;">
+        <h3>🔹 Giám định Cách Đọc Chuẩn Khuyên Dùng (Khung 2) <span id="stg2Badge" class="badge badge-blue">0 chờ duyệt</span></h3>
+        <div class="toolbar-group">
+          <label style="font-size:12px; color:var(--muted);">Ngày nhập vào:</label>
+          <input type="date" id="stg2ImportDate" />
+          <button id="approveAllStg2Btn" class="btn-secondary btn-success">✅ Duyệt toàn bộ Khung 2</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:110px;">Nhóm</th>
+              <th>Cách đọc dễ sai</th>
+              <th>Cách đọc chuẩn khuyên dùng</th>
+              <th>Công thức kỳ vọng (Xem trước)</th>
+              <th>Ghi chú</th>
+              <th style="width:108px;">Giám định</th>
+            </tr>
+          </thead>
+          <tbody id="stg2TableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SECTION 4: KHO LUẬT LOCAL AI -->
+    <div id="sec-db" class="card">
+      <div class="toolbar">
+        <div>
+          <h2>🗄️ Bước 4A: Kho Luật Chính Thức Của Local AI <span id="dbCountBadge" class="badge badge-green">0 luật</span></h2>
+          <p class="subtitle">Khởi đầu = 0 luật. Bạn có thể nạp từ Cổng Giám Định hoặc thêm tay bên dưới.</p>
+        </div>
+        <div class="toolbar-group">
+          <input type="file" id="importDbInput" accept=".json" style="display:none;" />
+          <button id="importDbBtn" class="btn-secondary">📥 Import JSON</button>
+          <button id="exportDbBtn" class="btn-secondary">📤 Export JSON</button>
+          <button id="wipeDbBtn" class="btn-secondary btn-danger">🗑️ Xóa sạch về 0</button>
+        </div>
+      </div>
+
+      <div class="grid-form">
+        <div>
+          <label class="field-lbl">Khi nghe (target)</label>
+          <input type="text" id="manualTarget" placeholder="VD: ít" />
+        </div>
+        <div>
+          <label class="field-lbl">Đổi thành (replace)</label>
+          <input type="text" id="manualReplace" placeholder="VD: x" />
+        </div>
+        <div>
+          <label class="field-lbl">Phía trước có (cách phẩy)</label>
+          <input type="text" id="manualPrev" placeholder="VD: khi, của" />
+        </div>
+        <div>
+          <label class="field-lbl">Phía sau có (cách phẩy)</label>
+          <input type="text" id="manualNext" placeholder="VD: tiến tới, bằng" />
+        </div>
+        <button id="manualAddBtn" class="btn-secondary btn-primary" style="padding:8px 14px;">➕ Thêm Luật</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nghe thấy</th>
+              <th>Đổi thành</th>
+              <th>Trước (prevAny)</th>
+              <th>Sau (nextAny)</th>
+              <th>Điểm</th>
+              <th>Nguồn</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="dbTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SECTION 5: TRA CỨU CÁCH ĐỌC CHUẨN TOÁN HỌC -->
+    <div id="sec-guide" class="card">
+      <div class="toolbar">
+        <div>
+          <h2>📖 Bước 4B: Kho Tra Cứu Cách Đọc Chuẩn Toán Học <span id="guideCountBadge" class="badge badge-blue">0 mục</span></h2>
+          <p class="subtitle">Tra cứu nhanh cách phát âm chuẩn theo ngày nhập, xuất dữ liệu gửi AI tối ưu hoặc nhập thủ công.</p>
+        </div>
+        <div class="toolbar-group">
+          <input type="file" id="importGuideInput" accept=".json" style="display:none;" />
+          <button id="copyGuidePromptBtn" class="btn-secondary btn-primary">📋 Xuất Kho Tra Cứu cho AI cải thiện</button>
+          <button id="importGuideBtn" class="btn-secondary">📥 Import JSON</button>
+          <button id="exportGuideBtn" class="btn-secondary">📤 Export JSON</button>
+          <button id="wipeGuideBtn" class="btn-secondary btn-danger">🗑️ Xóa kho</button>
+        </div>
+      </div>
+
+      <!-- Khung nhập thủ công cho Kho Tra Cứu -->
+      <div class="grid-form">
+        <div>
+          <label class="field-lbl">Ngày nhập</label>
+          <input type="date" id="gManualDate" />
+        </div>
+        <div>
+          <label class="field-lbl">Nhóm toán học</label>
+          <input type="text" id="gManualCat" placeholder="VD: Giới hạn, Căn thức..." />
+        </div>
+        <div>
+          <label class="field-lbl">Cách đọc cũ dễ sai</label>
+          <input type="text" id="gManualBad" placeholder="VD: căn x cộng 1 trừ 3" />
+        </div>
+        <div>
+          <label class="field-lbl">Cách đọc chuẩn khuyên dùng</label>
+          <input type="text" id="gManualGood" placeholder="VD: căn bậc hai của x cộng 1 ngoài căn trừ 3" />
+        </div>
+        <div>
+          <label class="field-lbl">Công thức kỳ vọng (LaTeX)</label>
+          <input type="text" id="gManualLatex" placeholder="VD: \sqrt{x+1} - 3" />
+        </div>
+        <div>
+          <label class="field-lbl">Ghi chú</label>
+          <input type="text" id="gManualNote" placeholder="Giải thích ngắn..." />
+        </div>
+        <button id="gManualAddBtn" class="btn-secondary btn-primary" style="padding:8px 14px;">➕ Thêm Tra Cứu</button>
+      </div>
+
+      <!-- Bộ lọc tra cứu -->
+      <div class="toolbar" style="margin-bottom:8px;">
+        <div class="toolbar-group" style="flex:1;">
+          <input type="text" id="guideSearchInput" placeholder="🔎 Tìm kiếm cách đọc, công thức, ghi chú..." style="min-width:260px; flex:1;" />
+          <select id="guideDateFilter">
+            <option value="ALL">Tất cả các ngày nhập</option>
+          </select>
+          <select id="guideCatFilter">
+            <option value="ALL">Tất cả các nhóm</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="max-height:360px;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:96px;">Ngày nhập</th>
+              <th style="width:110px;">Nhóm</th>
+              <th>Cách đọc dễ sai</th>
+              <th>Cách đọc chuẩn khuyên dùng</th>
+              <th>Công thức hiển thị</th>
+              <th>Ghi chú</th>
+              <th style="width:52px;">Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="guideTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (window.location.protocol === 'file:') {
+      document.getElementById('fileWarning').style.display = 'block';
+    }
+
+    // =========================================================================
+    // 1. STORAGE KEYS & TIỆN ÍCH NGÀY ĐỊA PHƯƠNG
+    // =========================================================================
+    const DB_KEY = 'local_math_ai_rules_v10';
+    const LOGS_KEY = 'local_math_ai_daily_logs_v10';
+    const GUIDE_KEY = 'local_math_ai_guides_v10';
+
+    function getLocalDateKey(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getTimeStr(d = new Date()) {
+      return d.toTimeString().slice(0, 8);
+    }
+
+    let rulesDB = [];
+    let logsByDate = {};
+    let guideDB = [];
+
+    let stg1Rules = [];
+    let stg1PotentialErrors = [];
+    let stg2Guides = [];
+
+    function loadAllStorage() {
+      try { rulesDB = JSON.parse(localStorage.getItem(DB_KEY)) || []; if (!Array.isArray(rulesDB)) rulesDB = []; } catch { rulesDB = []; }
+      try { logsByDate = JSON.parse(localStorage.getItem(LOGS_KEY)) || {}; if (!logsByDate || typeof logsByDate !== 'object') logsByDate = {}; } catch { logsByDate = {}; }
+      try { guideDB = JSON.parse(localStorage.getItem(GUIDE_KEY)) || []; if (!Array.isArray(guideDB)) guideDB = []; } catch { guideDB = []; }
+      const today = getLocalDateKey();
+      if (!logsByDate[today]) logsByDate[today] = [];
+    }
+
+    function saveRulesDB() {
+      localStorage.setItem(DB_KEY, JSON.stringify(rulesDB));
+      renderDBTable();
+      renderStg1Table();
+    }
+
+    function saveLogsDB() {
+      localStorage.setItem(LOGS_KEY, JSON.stringify(logsByDate));
+      renderDateOptions();
+      renderLogsTable();
+    }
+
+    function saveGuideDB() {
+      localStorage.setItem(GUIDE_KEY, JSON.stringify(guideDB));
+      renderGuideFilters();
+      renderGuideTable();
+    }
+
+    // =========================================================================
+    // 2. BỘ KHỚP LUẬT NGỮ CẢNH LOCAL
+    // =========================================================================
+    function normalizeRuleObj(raw, defaultSource = 'approved') {
+      const toArr = (v) => Array.isArray(v)
+        ? v.map(x => String(x).trim().toLowerCase()).filter(Boolean)
+        : String(v || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+
+      return {
+        id: raw.id || ('r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+        target: String(raw.target || '').trim().toLowerCase(),
+        replace: String(raw.replace || '').trim(),
+        prevAny: toArr(raw.prevAny),
+        nextAny: toArr(raw.nextAny),
+        score: Number.isFinite(Number(raw.score)) ? Number(raw.score) : 10,
+        riskLevel: raw.riskLevel === 'caution' ? 'caution' : 'safe',
+        reason: String(raw.reason || ''),
+        source: raw.source || defaultSource
+      };
+    }
+
+    function upsertApprovedRule(ruleInput, source = 'approved') {
+      const nr = normalizeRuleObj(ruleInput, source);
+      if (!nr.target || !nr.replace) return null;
+
+      const existing = rulesDB.find(r =>
+        r.target === nr.target &&
+        r.replace === nr.replace &&
+        JSON.stringify(r.prevAny) === JSON.stringify(nr.prevAny) &&
+        JSON.stringify(r.nextAny) === JSON.stringify(nr.nextAny)
+      );
+      if (existing) {
+        existing.score = Math.max(existing.score, nr.score);
+        saveRulesDB();
+        return existing;
+      }
+      rulesDB.unshift({
+        id: nr.id, target: nr.target, replace: nr.replace,
+        prevAny: nr.prevAny, nextAny: nr.nextAny, score: nr.score, source: nr.source
+      });
+      saveRulesDB();
+      return nr;
+    }
+
+    function normalizeGuideObj(raw, dateOverride = null) {
+      return {
+        id: raw.id || ('g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+        dateAdded: String(dateOverride || raw.dateAdded || getLocalDateKey()).trim(),
+        category: String(raw.category || 'Chung').trim(),
+        badHabit: String(raw.badHabit || raw.badHabitOrError || '').trim(),
+        recommended: String(raw.recommended || raw.recommendedReading || '').trim(),
+        expectedOutput: String(raw.expectedOutput || raw.expectedLatex || '').trim(),
+        note: String(raw.note || '').trim()
+      };
+    }
+
+    function upsertApprovedGuide(guideInput, dateOverride = null) {
+      const ng = normalizeGuideObj(guideInput, dateOverride);
+      if (!ng.recommended) return null;
+
+      const existing = guideDB.find(g =>
+        g.recommended.toLowerCase() === ng.recommended.toLowerCase() &&
+        g.expectedOutput === ng.expectedOutput
+      );
+      if (existing) {
+        existing.dateAdded = ng.dateAdded;
+        existing.category = ng.category || existing.category;
+        existing.badHabit = ng.badHabit || existing.badHabit;
+        existing.note = ng.note || existing.note;
+        saveGuideDB();
+        return existing;
+      }
+      guideDB.unshift(ng);
+      saveGuideDB();
+      return ng;
+    }
+
+    function windowHasContext(windowTokens, contextList) {
+      if (!contextList || contextList.length === 0) return true;
+      const joined = ' ' + windowTokens.map(t => t.toLowerCase().replace(/[.,;:!?]/g, '')).join(' ') + ' ';
+      return contextList.some(ctx => joined.includes(' ' + ctx.toLowerCase() + ' '));
+    }
+
+    function applyLearnedRules(rawText) {
+      const rawTokens = rawText.trim().split(/\s+/).filter(Boolean);
+      if (rawTokens.length === 0) return { text: '', firedRules: [] };
+
+      const cleanTokens = rawTokens.map(t => {
+        const m = t.match(/^([^a-zA-Z0-9À-ỹ\\]*)(.*?)([^a-zA-Z0-9À-ỹ]*)$/);
+        return { prefix: m[1] || '', word: m[2] || '', suffix: m[3] || '' };
+      });
+
+      const out = [];
+      const firedRules = [];
+      let i = 0;
+
+      while (i < cleanTokens.length) {
+        let bestMatch = null;
+        for (let len = Math.min(3, cleanTokens.length - i); len >= 1; len--) {
+          const phrase = cleanTokens.slice(i, i + len).map(c => c.word.toLowerCase()).join(' ');
+          if (!phrase) continue;
+
+          const prevWindow = cleanTokens.slice(Math.max(0, i - 3), i).map(c => c.word);
+          const nextWindow = cleanTokens.slice(i + len, Math.min(cleanTokens.length, i + len + 3)).map(c => c.word);
+
+          const candidates = rulesDB.filter(r =>
+            r.score > 0 &&
+            r.target === phrase &&
+            windowHasContext(prevWindow, r.prevAny) &&
+            windowHasContext(nextWindow, r.nextAny)
+          );
+
+          if (candidates.length > 0) {
+            candidates.sort((a, b) => {
+              const specA = (a.prevAny.length > 0 ? 5 : 0) + (a.nextAny.length > 0 ? 5 : 0) + len * 3;
+              const specB = (b.prevAny.length > 0 ? 5 : 0) + (b.nextAny.length > 0 ? 5 : 0) + len * 3;
+              return (b.score + specB) - (a.score + specA);
+            });
+            bestMatch = { rule: candidates[0], len };
+            break;
+          }
+        }
+
+        if (bestMatch) {
+          const first = cleanTokens[i];
+          const last = cleanTokens[i + bestMatch.len - 1];
+          out.push(first.prefix + bestMatch.rule.replace + last.suffix);
+          const label = `${bestMatch.rule.target}→${bestMatch.rule.replace}`;
+          if (!firedRules.includes(label)) firedRules.push(label);
+          i += bestMatch.len;
+        } else {
+          out.push(rawTokens[i]);
+          i += 1;
+        }
+      }
+      return { text: out.join(' '), firedRules };
+    }
+
+    // =========================================================================
+    // 3. TRÌNH BIÊN DỊCH CẤU TRÚC TOÁN HỌC CƠ BẢN
+    // =========================================================================
+    const NUM_WORDS = {
+      'không': '0', 'một': '1', 'hai': '2', 'ba': '3', 'bốn': '4',
+      'năm': '5', 'sáu': '6', 'bảy': '7', 'tám': '8', 'chín': '9', 'mười': '10'
+    };
+
+    const PROSE_WORDS = new Set([
+      'gọi', 'đặt', 'ta', 'có', 'vì', 'nên', 'suy', 'ra', 'với', 'điều', 'kiện',
+      'phương', 'trình', 'hệ', 'bất', 'nghiệm', 'phân', 'biệt', 'vô', 'kép',
+      'tập', 'số', 'thực', 'nguyên', 'dương', 'âm', 'khi', 'đó', 'vậy', 'kết', 'luận',
+      'giải', 'tìm', 'biết', 'cho', 'thì', 'là', 'của', 'và', 'hoặc', 'hay', 'tại',
+      'trong', 'ngoài', 'sau', 'trước', 'bài', 'toán', 'biểu', 'thức', 'giá', 'trị',
+      'lớn', 'nhất', 'nhỏ', 'đúng', 'sai', 'chứng', 'minh', 'rằng', 'theo', 'đề',
+      'tiến', 'tới', 'đến', 'từ', 'câu', 'bước', 'tính', 'được', 'hãy', 'xét', 'nếu', 'hết'
+    ]);
+
+    function hasVietnameseDiacritics(word) {
+      return /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i.test(word);
+    }
+
+    function isMathToken(tok) {
+      if (!tok) return false;
+      if (tok.startsWith('\\')) return true;
+      if (/[=+\-*/^_<>|{}()[\]0-9]/.test(tok)) return true;
+      if (/^[a-zA-Z]$/.test(tok) && !hasVietnameseDiacritics(tok)) return true;
+      if (/^[a-zA-Z0-9\\^{}_()+\-*/.,]+$/.test(tok) && !PROSE_WORDS.has(tok.toLowerCase()) && !hasVietnameseDiacritics(tok)) return true;
+      return false;
+    }
+
+    function convertContextualNumberWords(str) {
+      const numPattern = Object.keys(NUM_WORDS).join('|');
+      const afterMathRe = new RegExp(`(\\b(?:cộng|trừ|nhân|chia|bằng|phần|trên|mũ|căn|chỉ số|tới|đến|=|\\+|\\-|\\*|\\/)\\s+)(${numPattern})\\b`, 'gi');
+      str = str.replace(afterMathRe, (_, prefix, word) => prefix + NUM_WORDS[word.toLowerCase()]);
+      const beforeMathRe = new RegExp(`\\b(${numPattern})(?=\\s+(?:cộng|trừ|nhân|chia|bằng|phần|trên|mũ|bình|lập|lớn hơn|nhỏ hơn|x\\b|y\\b|z\\b|t\\b|\\+|\\-|\\*|\\/|\\=))`, 'gi');
+      str = str.replace(beforeMathRe, (word) => NUM_WORDS[word.toLowerCase()]);
+      return str;
+    }
+
+    function compileSegment(rawSegment) {
+      const learned = applyLearnedRules(rawSegment);
+      let s = ' ' + learned.text + ' ';
+      if (!s.trim()) return { formatted: '', firedRules: [] };
+
+      s = convertContextualNumberWords(s);
+      s = s
+        .replace(/\bmở\s+ngoặc\s+nhọn\b/gi, ' \\{ ')
+        .replace(/\bđóng\s+ngoặc\s+nhọn\b/gi, ' \\} ')
+        .replace(/\bmở\s+ngoặc\b/gi, ' ( ')
+        .replace(/\bđóng\s+ngoặc\b/gi, ' ) ')
+        .replace(/\blớn\s+hơn\s+hoặc\s+bằng\b/gi, ' \\ge ')
+        .replace(/\bnhỏ\s+hơn\s+hoặc\s+bằng\b/gi, ' \\le ')
+        .replace(/\blớn\s+hơn\b/gi, ' > ')
+        .replace(/\bnhỏ\s+hơn\b/gi, ' < ')
+        .replace(/\btương\s+đương\b/gi, ' \\Leftrightarrow ')
+        .replace(/\bdấu\s+suy\s+ra\b/gi, ' \\Rightarrow ')
+        .replace(/\bcộng\b/gi, ' + ')
+        .replace(/(?<!ngoại\s)\btrừ\b/gi, ' - ')
+        .replace(/\bnhân(?=\s*(?:\d|[a-zA-Z\\(]|căn))/gi, ' \\cdot ')
+        .replace(/(?<!cân\s)\bbằng\b(?!\s*(?:nhau|cách|lời|văn))/gi, ' = ');
+
+      s = s.replace(/\\lim\s+(?:khi\s+)?([a-zA-Z])\s+tiến\s+(?:tới|đến)\s+([^\s,=$]+)/gi, '\\lim_{$1 \\to $2}');
+
+      s = s
+        .replace(/([a-zA-Z\\]+)\s+chỉ\s+số\s+([a-zA-Z0-9+\-]+)(?:\s+(?:sau\s+đó|rồi))?/gi, '$1_{$2}')
+        .replace(/\b([xyuvabcn])([0-9]+)\b/g, '$1_{$2}')
+        .replace(/(\S+)\s+bình\s+phương\b/gi, '$1^2')
+        .replace(/(\S+)\s+bình\b/gi, '$1^2')
+        .replace(/(\S+)\s+lập\s+phương\b/gi, '$1^3')
+        .replace(/(\S+)\s+mũ\s+(-?[a-zA-Z0-9\\]+|\([^)]+\))/gi, '$1^{$2}');
+
+      s = s
+        .replace(/căn\s+bậc\s+(?:hai|2)\s+của\s+([^=,\n]+?)(?:\s+(?:ngoài\s+căn|hết\s+căn|sau\s+đó|rồi))?(?=\s*(?:=|,|$))/gi, '\\sqrt{$1}')
+        .replace(/căn\s+bậc\s+(?:hai|2)\s+của\s+([^=,\n]+?)\s+(?:ngoài\s+căn|hết\s+căn|sau\s+đó|rồi)/gi, '\\sqrt{$1} ')
+        .replace(/căn\s+([a-zA-Z0-9\\^{}_]+)/gi, '\\sqrt{$1}')
+        .replace(/căn\s+bậc\s+(?:hai|2)\b/gi, '\\sqrt{\\square}');
+
+      s = s.replace(/([a-zA-Z0-9\\^{}_()+\-*/.\s]+?)\s+tất\s+cả\s+(?:trên|chia\s+cho|chia|phần)\s+([a-zA-Z0-9\\^{}_()+\-*/.\s]+?)(?=\s*(?:=|,|$))/gi, (match, num, den) => {
+        const words = num.trim().split(/\s+/);
+        let splitIdx = 0;
+        for (let i = words.length - 1; i >= 0; i--) {
+          if (hasVietnameseDiacritics(words[i]) || PROSE_WORDS.has(words[i].toLowerCase())) {
+            splitIdx = i + 1;
+            break;
+          }
+        }
+        const prosePrefix = words.slice(0, splitIdx).join(' ');
+        const mathNum = words.slice(splitIdx).join(' ').trim();
+        if (!mathNum) return match;
+        return (prosePrefix ? prosePrefix + ' ' : '') + `\\frac{${mathNum}}{${den.trim()}}`;
+      });
+
+      s = s
+        .replace(/([a-zA-Z0-9\\^{}_()]+)\s*\/\s*([a-zA-Z0-9\\^{}_()]+)/g, '\\frac{$1}{$2}')
+        .replace(/([a-zA-Z0-9\\^{}_()]+)\s+(?:phần|trên)\s+([a-zA-Z0-9\\^{}_()]+)/gi, '\\frac{$1}{$2}');
+
+      s = s.replace(/\s+/g, ' ').trim();
+      s = s.replace(/(^|[=(\[{,])\s*-\s+/g, '$1-');
+
+      const tokens = s.split(/\s+/);
+      let out = [];
+      let mathBuf = [];
+      const flushMath = () => {
+        if (mathBuf.length === 0) return;
+        const expr = mathBuf.join(' ').trim();
+        if (/^[.,;:!?]+$/.test(expr)) out.push(expr);
+        else out.push(`$${expr}$`);
+        mathBuf = [];
+      };
+      for (const tok of tokens) {
+        if (isMathToken(tok)) mathBuf.push(tok);
+        else { flushMath(); out.push(tok); }
+      }
+      flushMath();
+
+      return {
+        formatted: out.join(' ').replace(/\$\s+\$/g, ' ').trim(),
+        firedRules: learned.firedRules
+      };
+    }
+
+    function parseWithDatabase(rawText) {
+      const preRules = applyLearnedRules(rawText);
+      const normalizedText = preRules.text;
+      const lower = normalizedText.trim().toLowerCase();
+
+      if (/^(xóa\s+hết|xóa\s+bảng|làm\s+lại\s+từ\s+đầu|công\s+thức\s+mới)$/i.test(lower)) {
+        return { cmd: 'CLEAR_ALL', parts: [], rawParts: [], firedRules: preRules.firedRules };
+      }
+      if (/^(xóa\s+dòng(?:\s+này)?)$/i.test(lower)) {
+        return { cmd: 'DELETE_LINE', parts: [], rawParts: [], firedRules: preRules.firedRules };
+      }
+      if (/^(quay\s+lại|hoàn\s+tác|undo)$/i.test(lower)) {
+        return { cmd: 'UNDO', parts: [], rawParts: [], firedRules: preRules.firedRules };
+      }
+
+      const rawSegments = normalizedText.split(/\b(?:xuống\s+dòng|dòng\s+mới|new\s+line|next\s+line)\b/gi);
+      const compiled = rawSegments.map(seg => compileSegment(seg));
+      const allFired = Array.from(new Set([...preRules.firedRules, ...compiled.flatMap(c => c.firedRules)]));
+
+      return {
+        cmd: 'APPEND_LINES',
+        parts: compiled.map(c => c.formatted),
+        rawParts: rawSegments.map(r => r.trim()),
+        firedRules: allFired
+      };
+    }
+
+    // =========================================================================
+    // 4. DOM ELEMENTS & RENDER KATEX
+    // =========================================================================
+    const previewEl = document.getElementById('preview');
+    const rawMonitor = document.getElementById('rawMonitor');
+    const firedContainer = document.getElementById('firedContainer');
+    const speedBadge = document.getElementById('speedBadge');
+    const toggleBtn = document.getElementById('toggleBtn');
+    const toggleBtnText = document.getElementById('toggleBtnText');
+    const speechLangSelect = document.getElementById('speechLang');
+    const autoNewlineCheckbox = document.getElementById('autoNewline');
+    const latexOutput = document.getElementById('latexOutput');
+    const newlineBtn = document.getElementById('newlineBtn');
+    const undoBtn = document.getElementById('undoBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    const dateSelect = document.getElementById('dateSelect');
+    const onlyEditedFilter = document.getElementById('onlyEditedFilter');
+    const logCountBadge = document.getElementById('logCountBadge');
+    const logsTableBody = document.getElementById('logsTableBody');
+    const copyPromptBtn = document.getElementById('copyPromptBtn');
+    const exportLogsBtn = document.getElementById('exportLogsBtn');
+    const exportAllLogsBtn = document.getElementById('exportAllLogsBtn');
+    const clearDayLogsBtn = document.getElementById('clearDayLogsBtn');
+
+    const stagingInput1 = document.getElementById('stagingInput1');
+    const stagingFile1 = document.getElementById('stagingFile1');
+    const uploadStg1Btn = document.getElementById('uploadStg1Btn');
+    const parseStg1Btn = document.getElementById('parseStg1Btn');
+    const approveAllStg1Btn = document.getElementById('approveAllStg1Btn');
+    const stg1Badge = document.getElementById('stg1Badge');
+    const stg1TableBody = document.getElementById('stg1TableBody');
+
+    const stagingInput2 = document.getElementById('stagingInput2');
+    const stagingFile2 = document.getElementById('stagingFile2');
+    const uploadStg2Btn = document.getElementById('uploadStg2Btn');
+    const parseStg2Btn = document.getElementById('parseStg2Btn');
+    const approveAllStg2Btn = document.getElementById('approveAllStg2Btn');
+    const stg2Badge = document.getElementById('stg2Badge');
+    const stg2ImportDate = document.getElementById('stg2ImportDate');
+    const stg2TableBody = document.getElementById('stg2TableBody');
+
+    const clearAllStagingBtn = document.getElementById('clearAllStagingBtn');
+    const potentialErrorsBox = document.getElementById('potentialErrorsBox');
+    const potentialCountBadge = document.getElementById('potentialCountBadge');
+    const potentialErrorsList = document.getElementById('potentialErrorsList');
+
+    const dbCountBadge = document.getElementById('dbCountBadge');
+    const importDbInput = document.getElementById('importDbInput');
+    const importDbBtn = document.getElementById('importDbBtn');
+    const exportDbBtn = document.getElementById('exportDbBtn');
+    const wipeDbBtn = document.getElementById('wipeDbBtn');
+    const manualTarget = document.getElementById('manualTarget');
+    const manualReplace = document.getElementById('manualReplace');
+    const manualPrev = document.getElementById('manualPrev');
+    const manualNext = document.getElementById('manualNext');
+    const manualAddBtn = document.getElementById('manualAddBtn');
+    const dbTableBody = document.getElementById('dbTableBody');
+
+    const guideCountBadge = document.getElementById('guideCountBadge');
+    const copyGuidePromptBtn = document.getElementById('copyGuidePromptBtn');
+    const importGuideInput = document.getElementById('importGuideInput');
+    const importGuideBtn = document.getElementById('importGuideBtn');
+    const exportGuideBtn = document.getElementById('exportGuideBtn');
+    const wipeGuideBtn = document.getElementById('wipeGuideBtn');
+    const gManualDate = document.getElementById('gManualDate');
+    const gManualCat = document.getElementById('gManualCat');
+    const gManualBad = document.getElementById('gManualBad');
+    const gManualGood = document.getElementById('gManualGood');
+    const gManualLatex = document.getElementById('gManualLatex');
+    const gManualNote = document.getElementById('gManualNote');
+    const gManualAddBtn = document.getElementById('gManualAddBtn');
+    const guideSearchInput = document.getElementById('guideSearchInput');
+    const guideDateFilter = document.getElementById('guideDateFilter');
+    const guideCatFilter = document.getElementById('guideCatFilter');
+    const guideTableBody = document.getElementById('guideTableBody');
+
+    let lines = [''];
+    let undoStack = [];
+    let activeLogTracker = null;
+    let recognition = null;
+    let isListening = false;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    function saveUndoSnapshot() {
+      undoStack.push([...lines]);
+      if (undoStack.length > 40) undoStack.shift();
+    }
+
+    function renderLineContent(container, text, liveBadgeText = '') {
+      const trimmed = (text || '').trim();
+      if (!trimmed && !liveBadgeText) { container.innerHTML = '&nbsp;'; return; }
+      if (!liveBadgeText) {
+        const pureDisplay = trimmed.match(/^\$\$([\s\S]+)\$\$$/);
+        const pureInline = trimmed.match(/^\$([^\$]+)\$$/);
+        if (pureDisplay || pureInline) {
+          const mathCode = (pureDisplay ? pureDisplay[1] : pureInline[1]).trim();
+          if (window.katex) katex.render(mathCode, container, { throwOnError: false, displayMode: true });
+          else container.textContent = text;
+          return;
+        }
+      }
+      const renderMixed = (el, str) => {
+        str.split(/(\$\$[\s\S]+?\$\$|\$[^\$]+?\$)/g).forEach(tok => {
+          if (!tok) return;
+          if (tok.startsWith('$$') && tok.endsWith('$$')) {
+            const s = document.createElement('span');
+            if (window.katex) katex.render(tok.slice(2, -2), s, { throwOnError: false, displayMode: true });
+            else s.textContent = tok;
+            el.appendChild(s);
+          } else if (tok.startsWith('$') && tok.endsWith('$')) {
+            const s = document.createElement('span');
+            if (window.katex) katex.render(tok.slice(1, -1), s, { throwOnError: false, displayMode: false });
+            else s.textContent = tok;
+            el.appendChild(s);
+          } else {
+            el.appendChild(document.createTextNode(tok));
+          }
+        });
+      };
+      if (trimmed) renderMixed(container, trimmed);
+      if (liveBadgeText) {
+        if (trimmed) container.appendChild(document.createTextNode(' '));
+        const liveSpan = document.createElement('span');
+        liveSpan.className = 'live-preview-span';
+        renderMixed(liveSpan, liveBadgeText);
+        container.appendChild(liveSpan);
+      }
+    }
+
+    function renderSmartMathPreview(el, str) {
+      el.innerHTML = '';
+      const clean = (str || '').trim();
+      if (!clean) { el.textContent = '—'; return; }
+      if (clean.includes('$')) {
+        renderLineContent(el, clean);
+      } else if (/[\\^_{}=]/.test(clean) && window.katex) {
+        katex.render(clean, el, { throwOnError: false, displayMode: false });
+      } else {
+        el.textContent = clean;
+      }
+    }
+
+    function renderNotebook(interimRaw = '') {
+      let displayLines = [...lines];
+      let liveTrailing = '';
+
+      if (interimRaw.trim()) {
+        const parsed = parseWithDatabase(interimRaw);
+        if (parsed.cmd === 'APPEND_LINES') {
+          const parts = parsed.parts;
+          if (parts.length === 1) {
+            liveTrailing = parts[0];
+          } else {
+            if (parts[0]) {
+              const lastIdx = displayLines.length - 1;
+              displayLines[lastIdx] = displayLines[lastIdx]
+                ? `${displayLines[lastIdx]} ${parts[0]}`.replace(/\$\s+\$/g, ' ')
+                : parts[0];
+            }
+            for (let i = 1; i < parts.length - 1; i++) displayLines.push(parts[i]);
+            displayLines.push('');
+            liveTrailing = parts[parts.length - 1];
+          }
+        }
+      }
+
+      if (!displayLines.some(l => l.trim() !== '') && !liveTrailing) {
+        previewEl.innerHTML = '<span class="placeholder">Hãy bật Micro và đọc thử để thu thập dữ liệu luyện AI của riêng bạn...</span>';
+        return;
+      }
+
+      previewEl.innerHTML = '';
+      displayLines.forEach((lineText, idx) => {
+        const div = document.createElement('div');
+        const isLast = idx === displayLines.length - 1;
+        div.className = 'doc-line' + (isLast ? ' active-line' : '');
+        renderLineContent(div, lineText, isLast ? liveTrailing : '');
+        if (isLast) {
+          const cursor = document.createElement('span');
+          cursor.className = 'cursor-dot';
+          div.appendChild(cursor);
+        }
+        previewEl.appendChild(div);
+      });
+      previewEl.scrollTop = previewEl.scrollHeight;
+    }
+
+    function syncDocumentUI() {
+      if (lines.length === 0) lines = [''];
+      latexOutput.value = lines.join('\n');
+      renderNotebook();
+    }
+
+    latexOutput.addEventListener('input', () => {
+      lines = latexOutput.value.split('\n');
+      if (lines.length === 0) lines = [''];
+      renderNotebook();
+      if (activeLogTracker) {
+        const dayArr = logsByDate[activeLogTracker.dateKey] || [];
+        const entry = dayArr.find(x => x.id === activeLogTracker.logId);
+        if (entry && lines[activeLogTracker.lineIndex] !== undefined) {
+          entry.finalOutput = lines[activeLogTracker.lineIndex];
+          entry.isEdited = (entry.finalOutput.trim() !== entry.localOutput.trim());
+          saveLogsDB();
+        }
+      }
+    });
+
+    function showFiredPills(firedRules) {
+      firedContainer.innerHTML = '';
+      firedRules.forEach(label => {
+        const span = document.createElement('span');
+        span.className = 'pill';
+        span.textContent = label;
+        firedContainer.appendChild(span);
+      });
+    }
+
+    function recordDailyLog({ rawHeard, lineBefore, localOutput, firedRules, lineIndex }) {
+      const today = getLocalDateKey();
+      if (!logsByDate[today]) logsByDate[today] = [];
+      const entry = {
+        id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        time: getTimeStr(),
+        lineIndex,
+        rawHeard,
+        lineBefore,
+        localOutput,
+        finalOutput: localOutput,
+        isEdited: false,
+        firedRules
+      };
+      logsByDate[today].unshift(entry);
+      activeLogTracker = { dateKey: today, logId: entry.id, lineIndex };
+      saveLogsDB();
+      if (dateSelect.value !== today) {
+        dateSelect.value = today;
+        renderLogsTable();
+      }
+    }
+
+    function commitFinalSpokenText(finalText) {
+      const t0 = performance.now();
+      const result = parseWithDatabase(finalText);
+      showFiredPills(result.firedRules);
+
+      if (result.cmd === 'CLEAR_ALL') {
+        saveUndoSnapshot(); lines = ['']; activeLogTracker = null; syncDocumentUI(); return;
+      }
+      if (result.cmd === 'DELETE_LINE') {
+        saveUndoSnapshot(); if (lines.length > 1) lines.pop(); else lines[0] = ''; activeLogTracker = null; syncDocumentUI(); return;
+      }
+      if (result.cmd === 'UNDO') {
+        if (undoStack.length > 0) { lines = undoStack.pop(); syncDocumentUI(); } return;
+      }
+
+      saveUndoSnapshot();
+      const isAutoNewline = autoNewlineCheckbox.checked;
+      const rawParts = result.rawParts;
+      const lineBefore = lines[lines.length - 1] || '';
+
+      if (rawParts[0]) {
+        if (isAutoNewline && lines[lines.length - 1].trim() !== '') {
+          lines.push(result.parts[0]);
+        } else {
+          const existingRaw = lines[lines.length - 1].replace(/\$/g, '').trim();
+          const combined = existingRaw ? `${existingRaw} ${rawParts[0]}` : rawParts[0];
+          lines[lines.length - 1] = compileSegment(combined).formatted;
+        }
+      }
+
+      for (let i = 1; i < result.parts.length; i++) {
+        if (lines[lines.length - 1].trim() === '' && i === 1 && !rawParts[0]) lines[lines.length - 1] = result.parts[i];
+        else lines.push(result.parts[i]);
+      }
+
+      const targetLineIdx = lines.length - 1;
+      const producedOutput = lines.slice(Math.max(0, targetLineIdx - (result.parts.length - 1))).join('\n');
+      syncDocumentUI();
+      speedBadge.textContent = `⚡ ${(performance.now() - t0).toFixed(2)} ms`;
+
+      recordDailyLog({ rawHeard: finalText, lineBefore, localOutput: producedOutput, firedRules: result.firedRules, lineIndex: targetLineIdx });
+    }
+
+    // =========================================================================
+    // 5. NHẬT KÝ THEO NGÀY & PROMPT TOÀN DIỆN CHO AI MẠNH BÊN NGOÀI
+    // =========================================================================
+    function renderDateOptions() {
+      const currentSelected = dateSelect.value || getLocalDateKey();
+      const dates = Object.keys(logsByDate).sort().reverse();
+      dateSelect.innerHTML = '';
+      dates.forEach(d => {
+        const opt = document.createElement('option');
+        const arr = logsByDate[d] || [];
+        const editedCnt = arr.filter(x => x.isEdited).length;
+        opt.value = d;
+        opt.textContent = `${d} (${arr.length} mẫu / ${editedCnt} sửa)`;
+        dateSelect.appendChild(opt);
+      });
+      if (dates.includes(currentSelected)) dateSelect.value = currentSelected;
+    }
+
+    function renderLogsTable() {
+      const dayKey = dateSelect.value || getLocalDateKey();
+      const arr = logsByDate[dayKey] || [];
+      const filtered = onlyEditedFilter.checked ? arr.filter(x => x.isEdited) : arr;
+
+      logCountBadge.textContent = `${arr.length} mẫu`;
+      logsTableBody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 6; td.style.textAlign = 'center'; td.style.color = '#64748b';
+        td.textContent = onlyEditedFilter.checked ? 'Chưa có câu sửa tay nào.' : 'Chưa có dữ liệu log trong ngày này.';
+        tr.appendChild(td); logsTableBody.appendChild(tr); return;
+      }
+
+      filtered.forEach(entry => {
+        const tr = document.createElement('tr');
+        if (entry.isEdited) tr.className = 'edited-row';
+
+        const tdTime = document.createElement('td'); tdTime.textContent = entry.time;
+        const tdRaw = document.createElement('td'); tdRaw.textContent = entry.rawHeard;
+        const tdLocal = document.createElement('td'); tdLocal.style.fontFamily = 'monospace'; tdLocal.textContent = entry.localOutput;
+
+        const tdFinal = document.createElement('td');
+        const inp = document.createElement('input');
+        inp.type = 'text'; inp.className = 'cell-input'; inp.value = entry.finalOutput;
+        inp.addEventListener('change', () => {
+          entry.finalOutput = inp.value;
+          entry.isEdited = (entry.finalOutput.trim() !== entry.localOutput.trim());
+          saveLogsDB();
+        });
+        tdFinal.appendChild(inp);
+
+        const tdFired = document.createElement('td');
+        tdFired.style.fontSize = '11.5px'; tdFired.style.color = '#64748b';
+        tdFired.textContent = (entry.firedRules || []).join(', ') || '—';
+
+        const tdDel = document.createElement('td');
+        const delBtn = document.createElement('button');
+        delBtn.className = 'mini-btn'; delBtn.textContent = '✕';
+        delBtn.onclick = () => { logsByDate[dayKey] = logsByDate[dayKey].filter(x => x.id !== entry.id); saveLogsDB(); };
+        tdDel.appendChild(delBtn);
+
+        tr.append(tdTime, tdRaw, tdLocal, tdFinal, tdFired, tdDel);
+        logsTableBody.appendChild(tr);
+      });
+    }
+
+    dateSelect.addEventListener('change', renderLogsTable);
+    onlyEditedFilter.addEventListener('change', renderLogsTable);
+
+    copyPromptBtn.addEventListener('click', () => {
+      const dayKey = dateSelect.value || getLocalDateKey();
+      const arr = logsByDate[dayKey] || [];
+      if (arr.length === 0) {
+        alert('Ngày này chưa có dữ liệu log nào để gửi AI phân tích!');
+        return;
+      }
+
+      const compactLogs = arr.map(x => ({
+        rawHeard: x.rawHeard,
+        localOutput: x.localOutput,
+        finalOutput: x.finalOutput,
+        isEdited: x.isEdited,
+        firedRules: x.firedRules
+      }));
+
+      const compactRules = rulesDB.map(r => ({
+        target: r.target, replace: r.replace, prevAny: r.prevAny, nextAny: r.nextAny, score: r.score
+      }));
+
+      const compactGuides = guideDB.map(g => ({
+        category: g.category, badHabit: g.badHabit, recommended: g.recommended, expectedOutput: g.expectedOutput
+      }));
+
+      const prompt = `Tôi đang vận hành một hệ thống chuyển giọng nói toán học thành LaTeX theo quy trình có NGƯỜI GIÁM ĐỊNH (Human-in-the-loop).
+Vai trò của bạn là CHUYÊN GIA PHÂN TÍCH DỮ LIỆU đề xuất bản vá chất lượng cao để tôi (Người Giám Định) kiểm duyệt và nạp vào bộ máy cục bộ.
+
+=== 1. KHO LUẬT CỤC BỘ HIỆN CÓ ===
+${JSON.stringify(compactRules, null, 2)}
+
+=== 2. KHO CÁCH ĐỌC CHUẨN HIỆN CÓ ===
+${JSON.stringify(compactGuides, null, 2)}
+
+=== 3. DỮ LIỆU LOG THỰC TẾ NGÀY ${dayKey} ===
+${JSON.stringify(compactLogs, null, 2)}
+
+=== NHIỆM VỤ BẮT BUỘC ===
+1. Phân tích log ngày ${dayKey} (đặc biệt các mẫu "isEdited": true) để tạo luật quy đổi ngữ âm/ngữ cảnh mới (VD: "ít" -> "x", "lêm" -> "\\lim", "số vòng" -> "xuống dòng"...). Với từ dễ trùng tiếng Việt bình thường, BẮT BUỘC phải kèm điều kiện "prevAny" và/hoặc "nextAny" (trong phạm vi 3 từ trước/sau).
+2. Chủ động phát hiện LỖI TIỀM NĂNG (không chỉ báo luật trùng! Hãy soi nguy cơ đè nhầm chữ tiếng Việt thông thường, xung đột độ ưu tiên giữa luật mới và luật cũ, hoặc lỗi cấu trúc từ thói quen đọc trong log). CHỈ ĐƯỢC LIỆT KÊ TỐI ĐA 5 LỖI TIỀM NĂNG/NGÀY ("potentialErrors" tối đa 5 phần tử, chọn 5 lỗi quan trọng nhất).
+3. Đánh giá từng luật theo góc nhìn cho Người Giám Định: gắn "riskLevel" là "safe" (an toàn cao) hoặc "caution" (người giám định cần soi kỹ ngữ cảnh trước khi duyệt) kèm "reason" rõ ràng.
+4. Dựa vào lỗi đọc trong log (và không lặp lại Kho cách đọc chuẩn đã có), gợi ý CÁCH ĐỌC CHUẨN TOÁN HỌC KHUYÊN DÙNG để người dùng đọc ít bị sai hơn (cộng các mẫu cấu trúc chuẩn như phân số "tất cả trên", thoát căn "ngoài căn", "i ngắn / y dài" nếu người dùng đang đọc chưa chuẩn).
+
+=== QUY ĐỊNH ĐỊNH DẠNG ĐẦU RA (CỰC KỲ QUAN TRỌNG) ===
+CHỈ xuất ra đúng **2 KHUNG VĂN BẢN THUẦN TÚY** (2 code block JSON riêng biệt để tôi bấm Copy từng khung dán vào phần mềm, KHÔNG viết giải thích lan man bên ngoài 2 khung):
+
+KHUNG 1: Dữ liệu luyện AI & Cảnh báo cho Người Giám Định (JSON Object):
+\`\`\`json
+{
+  "rules": [
+    {
+      "target": "từ thô nghe sai (viết thường, tối đa 3 từ)",
+      "replace": "ký hiệu hoặc từ chuẩn",
+      "prevAny": ["từ đứng trước"],
+      "nextAny": ["từ đứng sau"],
+      "score": 10,
+      "riskLevel": "safe",
+      "reason": "Giải thích ngắn gọn cho Người Giám Định"
+    }
+  ],
+  "potentialErrors": [
+    {
+      "title": "Tên lỗi tiềm năng (tối đa 5 lỗi/ngày)",
+      "sampleRaw": "Ví dụ câu nói có thể dính lỗi",
+      "explanation": "Phân tích nguy cơ & hướng xử lý cho Người Giám Định"
+    }
+  ]
+}
+\`\`\`
+
+KHUNG 2: Dữ liệu Cách đọc chuẩn toán học khuyên dùng (JSON Array):
+\`\`\`json
+[
+  {
+    "category": "Tên nhóm (VD: Giới hạn, Căn thức, Phân số, Biến số...)",
+    "badHabit": "Cách đọc cũ hay bị sai trong log (nếu có)",
+    "recommended": "Cách đọc chuẩn toán học khuyên dùng",
+    "expectedOutput": "Mã LaTeX kỳ vọng (VD: \\\\lim_{x \\\\to \\\\infty})",
+    "note": "Mẹo ngắn gọn tại sao nên đọc như vậy"
+  }
+]
+\`\`\``;
+
+      navigator.clipboard.writeText(prompt);
+      rawMonitor.textContent = `📋 Đã copy Prompt Toàn Diện (${arr.length} mẫu log ngày ${dayKey}) — Hãy dán vào AI mạnh!`;
+    });
+
+    function downloadJson(data, filename) {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    exportLogsBtn.addEventListener('click', () => {
+      const dayKey = dateSelect.value || getLocalDateKey();
+      downloadJson({ date: dayKey, logs: logsByDate[dayKey] || [] }, `math-logs-${dayKey}.json`);
+    });
+    exportAllLogsBtn.addEventListener('click', () => {
+      downloadJson({ exportedAt: new Date().toISOString(), logsByDate }, `math-logs-all-days.json`);
+    });
+    clearDayLogsBtn.addEventListener('click', () => {
+      const dayKey = dateSelect.value || getLocalDateKey();
+      if (!confirm(`Xóa log của ngày ${dayKey}?`)) return;
+      logsByDate[dayKey] = [];
+      saveLogsDB();
+    });
+
+    // =========================================================================
+    // 6. CỔNG GIÁM ĐỊNH 2 KHUNG (STAGING)
+    // =========================================================================
+    function extractJsonSmart(raw) {
+      let cleaned = raw.trim();
+      const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      if (fenceMatch) cleaned = fenceMatch[1].trim();
+      return JSON.parse(cleaned);
+    }
+
+    parseStg1Btn.addEventListener('click', () => {
+      const raw = stagingInput1.value.trim();
+      if (!raw) { alert('Hãy dán JSON Khung 1 vào ô trước!'); return; }
+      try {
+        const data = extractJsonSmart(raw);
+        let rawRules = Array.isArray(data) ? data : (Array.isArray(data.rules) ? data.rules : []);
+        let rawPotentials = (!Array.isArray(data) && Array.isArray(data.potentialErrors)) ? data.potentialErrors : [];
+
+        // Giới hạn cứng tối đa 5 lỗi tiềm năng/ngày theo yêu cầu
+        stg1PotentialErrors = rawPotentials.slice(0, 5);
+        stg1Rules = rawRules.map(item => normalizeRuleObj(item, 'external_ai')).filter(r => r.target && r.replace);
+
+        renderPotentialErrors();
+        renderStg1Table();
+        rawMonitor.textContent = `🕵️ Đã nạp Khung 1: ${stg1Rules.length} luật & ${stg1PotentialErrors.length} lỗi tiềm năng!`;
+      } catch (err) {
+        alert('Lỗi đọc JSON Khung 1: ' + err.message);
+      }
+    });
+
+    parseStg2Btn.addEventListener('click', () => {
+      const raw = stagingInput2.value.trim();
+      if (!raw) { alert('Hãy dán JSON Khung 2 vào ô trước!'); return; }
+      try {
+        const data = extractJsonSmart(raw);
+        const arr = Array.isArray(data) ? data : (Array.isArray(data.guides) ? data.guides : (Array.isArray(data.pronunciationGuides) ? data.pronunciationGuides : []));
+        if (!Array.isArray(arr)) throw new Error('Khung 2 phải là một mảng JSON [...]');
+        const chosenDate = stg2ImportDate.value || getLocalDateKey();
+        stg2Guides = arr.map(item => normalizeGuideObj(item, chosenDate)).filter(g => g.recommended);
+        renderStg2Table();
+        rawMonitor.textContent = `📖 Đã nạp Khung 2: ${stg2Guides.length} gợi ý cách đọc chuẩn!`;
+      } catch (err) {
+        alert('Lỗi đọc JSON Khung 2: ' + err.message);
+      }
+    });
+
+    uploadStg1Btn.addEventListener('click', () => stagingFile1.click());
+    stagingFile1.addEventListener('change', async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      stagingInput1.value = await f.text(); parseStg1Btn.click(); stagingFile1.value = '';
+    });
+
+    uploadStg2Btn.addEventListener('click', () => stagingFile2.click());
+    stagingFile2.addEventListener('change', async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      stagingInput2.value = await f.text(); parseStg2Btn.click(); stagingFile2.value = '';
+    });
+
+    function renderPotentialErrors() {
+      if (stg1PotentialErrors.length === 0) {
+        potentialErrorsBox.style.display = 'none';
+        return;
+      }
+      potentialErrorsBox.style.display = 'block';
+      potentialCountBadge.textContent = `${stg1PotentialErrors.length}/5 lỗi`;
+      potentialErrorsList.innerHTML = '';
+
+      stg1PotentialErrors.forEach((errObj, idx) => {
+        const div = document.createElement('div');
+        div.className = 'potential-item';
+
+        const title = document.createElement('div');
+        const b = document.createElement('b');
+        b.textContent = `#${idx + 1}: ${errObj.title || 'Lỗi tiềm năng'}`;
+        title.appendChild(b);
+
+        const exp = document.createElement('div');
+        exp.style.marginTop = '3px';
+        exp.style.color = '#475569';
+        exp.textContent = errObj.explanation || '';
+
+        div.append(title, exp);
+        if (errObj.sampleRaw) {
+          const samp = document.createElement('div');
+          samp.style.marginTop = '3px';
+          samp.style.fontSize = '12px';
+          samp.style.fontFamily = 'monospace';
+          samp.style.color = '#9a3412';
+          samp.textContent = `Ví dụ: "${errObj.sampleRaw}"`;
+          div.appendChild(samp);
+        }
+        potentialErrorsList.appendChild(div);
+      });
+    }
+
+    function getStg1Status(candidate) {
+      const exact = rulesDB.find(r =>
+        r.target === candidate.target && r.replace === candidate.replace &&
+        JSON.stringify(r.prevAny) === JSON.stringify(candidate.prevAny) &&
+        JSON.stringify(r.nextAny) === JSON.stringify(candidate.nextAny)
+      );
+      if (exact) return { label: '🔁 Đã có', cls: 'badge-blue' };
+      const conflict = rulesDB.find(r => r.target === candidate.target);
+      if (conflict) return { label: `⚠️ Trùng "${conflict.target}"`, cls: 'badge-amber' };
+      if (candidate.riskLevel === 'caution') return { label: '🧐 Cần soi kỹ', cls: 'badge-amber' };
+      return { label: '🆕 An toàn', cls: 'badge-green' };
+    }
+
+    function renderStg1Table() {
+      stg1Badge.textContent = `${stg1Rules.length} chờ duyệt`;
+      stg1TableBody.innerHTML = '';
+
+      if (stg1Rules.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 8; td.style.textAlign = 'center'; td.style.color = '#64748b';
+        td.textContent = 'Chưa có luật nào từ Khung 1 đang chờ duyệt.';
+        tr.appendChild(td); stg1TableBody.appendChild(tr); return;
+      }
+
+      stg1Rules.forEach((r, idx) => {
+        const tr = document.createElement('tr');
+        const st = getStg1Status(r);
+
+        const tdSt = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = `badge ${st.cls}`; badge.textContent = st.label;
+        tdSt.appendChild(badge);
+
+        const mkIn = (val, onCh) => {
+          const td = document.createElement('td');
+          const inp = document.createElement('input');
+          inp.type = 'text'; inp.className = 'cell-input'; inp.value = val;
+          inp.addEventListener('change', () => onCh(inp.value));
+          td.appendChild(inp); return td;
+        };
+
+        const tdT = mkIn(r.target, v => { r.target = v.trim().toLowerCase(); renderStg1Table(); });
+        const tdR = mkIn(r.replace, v => { r.replace = v.trim(); });
+        const tdP = mkIn(r.prevAny.join(', '), v => { r.prevAny = v.split(',').map(x => x.trim().toLowerCase()).filter(Boolean); });
+        const tdN = mkIn(r.nextAny.join(', '), v => { r.nextAny = v.split(',').map(x => x.trim().toLowerCase()).filter(Boolean); });
+        const tdS = mkIn(String(r.score), v => { r.score = Number(v) || 10; });
+
+        const tdReason = document.createElement('td');
+        tdReason.style.fontSize = '12px'; tdReason.style.color = '#475569';
+        tdReason.textContent = r.reason || '—';
+
+        const tdAct = document.createElement('td'); tdAct.style.whiteSpace = 'nowrap';
+        const okBtn = document.createElement('button');
+        okBtn.className = 'mini-btn'; okBtn.style.background = '#dcfce7'; okBtn.style.color = '#166534'; okBtn.textContent = '✅ Duyệt';
+        okBtn.onclick = () => { upsertApprovedRule(r, 'external_ai'); stg1Rules.splice(idx, 1); renderStg1Table(); };
+
+        const noBtn = document.createElement('button');
+        noBtn.className = 'mini-btn'; noBtn.style.marginLeft = '4px'; noBtn.textContent = '❌';
+        noBtn.onclick = () => { stg1Rules.splice(idx, 1); renderStg1Table(); };
+        tdAct.append(okBtn, noBtn);
+
+        tr.append(tdSt, tdT, tdR, tdP, tdN, tdS, tdReason, tdAct);
+        stg1TableBody.appendChild(tr);
+      });
+    }
+
+    function renderStg2Table() {
+      stg2Badge.textContent = `${stg2Guides.length} chờ duyệt`;
+      stg2TableBody.innerHTML = '';
+
+      if (stg2Guides.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 6; td.style.textAlign = 'center'; td.style.color = '#64748b';
+        td.textContent = 'Chưa có gợi ý cách đọc nào từ Khung 2 đang chờ duyệt.';
+        tr.appendChild(td); stg2TableBody.appendChild(tr); return;
+      }
+
+      stg2Guides.forEach((g, idx) => {
+        const tr = document.createElement('tr');
+        const mkIn = (val, onCh) => {
+          const td = document.createElement('td');
+          const inp = document.createElement('input');
+          inp.type = 'text'; inp.className = 'cell-input'; inp.value = val;
+          inp.addEventListener('change', () => onCh(inp.value));
+          td.appendChild(inp); return td;
+        };
+
+        const tdCat = mkIn(g.category, v => { g.category = v.trim(); });
+        const tdBad = mkIn(g.badHabit, v => { g.badHabit = v.trim(); });
+        const tdGood = mkIn(g.recommended, v => { g.recommended = v.trim(); });
+
+        const tdExp = document.createElement('td');
+        const previewDiv = document.createElement('div');
+        previewDiv.style.marginBottom = '4px';
+        renderSmartMathPreview(previewDiv, g.expectedOutput);
+        const expIn = document.createElement('input');
+        expIn.type = 'text'; expIn.className = 'cell-input'; expIn.value = g.expectedOutput;
+        expIn.addEventListener('change', () => {
+          g.expectedOutput = expIn.value.trim();
+          renderSmartMathPreview(previewDiv, g.expectedOutput);
+        });
+        tdExp.append(previewDiv, expIn);
+
+        const tdNote = mkIn(g.note, v => { g.note = v.trim(); });
+
+        const tdAct = document.createElement('td'); tdAct.style.whiteSpace = 'nowrap';
+        const chosenDate = stg2ImportDate.value || getLocalDateKey();
+        const okBtn = document.createElement('button');
+        okBtn.className = 'mini-btn'; okBtn.style.background = '#dcfce7'; okBtn.style.color = '#166534'; okBtn.textContent = '✅ Duyệt';
+        okBtn.onclick = () => { upsertApprovedGuide(g, stg2ImportDate.value || chosenDate); stg2Guides.splice(idx, 1); renderStg2Table(); };
+
+        const noBtn = document.createElement('button');
+        noBtn.className = 'mini-btn'; noBtn.style.marginLeft = '4px'; noBtn.textContent = '❌';
+        noBtn.onclick = () => { stg2Guides.splice(idx, 1); renderStg2Table(); };
+        tdAct.append(okBtn, noBtn);
+
+        tr.append(tdCat, tdBad, tdGood, tdExp, tdNote, tdAct);
+        stg2TableBody.appendChild(tr);
+      });
+    }
+
+    approveAllStg1Btn.addEventListener('click', () => {
+      if (stg1Rules.length === 0) return;
+      stg1Rules.forEach(r => upsertApprovedRule(r, 'external_ai'));
+      const c = stg1Rules.length; stg1Rules = []; renderStg1Table();
+      rawMonitor.textContent = `✅ Đã duyệt nạp ${c} luật Khung 1 vào Kho Chính Thức!`;
+    });
+
+    approveAllStg2Btn.addEventListener('click', () => {
+      if (stg2Guides.length === 0) return;
+      const chosenDate = stg2ImportDate.value || getLocalDateKey();
+      stg2Guides.forEach(g => upsertApprovedGuide(g, chosenDate));
+      const c = stg2Guides.length; stg2Guides = []; renderStg2Table();
+      rawMonitor.textContent = `✅ Đã duyệt nạp ${c} cách đọc chuẩn Khung 2 vào Kho Tra Cứu!`;
+    });
+
+    clearAllStagingBtn.addEventListener('click', () => {
+      stg1Rules = []; stg1PotentialErrors = []; stg2Guides = [];
+      stagingInput1.value = ''; stagingInput2.value = '';
+      renderPotentialErrors(); renderStg1Table(); renderStg2Table();
+    });
+
+    // =========================================================================
+    // 7. KHO LUẬT CHÍNH THỨC (PHẦN 4A)
+    // =========================================================================
+    function renderDBTable() {
+      dbCountBadge.textContent = `${rulesDB.length} luật`;
+      dbTableBody.innerHTML = '';
+
+      if (rulesDB.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 7; td.style.textAlign = 'center'; td.style.color = '#64748b';
+        td.textContent = 'Kho luật đang trống (0 luật).';
+        tr.appendChild(td); dbTableBody.appendChild(tr); return;
+      }
+
+      rulesDB.forEach((r, idx) => {
+        const tr = document.createElement('tr');
+        const tdT = document.createElement('td'); const bT = document.createElement('b'); bT.textContent = r.target; tdT.appendChild(bT);
+        const tdR = document.createElement('td'); const cR = document.createElement('code'); cR.textContent = r.replace; tdR.appendChild(cR);
+        const tdP = document.createElement('td'); tdP.style.color = '#64748b'; tdP.textContent = r.prevAny.join(', ') || '—';
+        const tdN = document.createElement('td'); tdN.style.color = '#64748b'; tdN.textContent = r.nextAny.join(', ') || '—';
+        const tdS = document.createElement('td'); tdS.style.fontWeight = '700'; tdS.textContent = r.score;
+        const tdSrc = document.createElement('td'); tdSrc.style.fontSize = '11.5px'; tdSrc.textContent = r.source;
+
+        const tdAct = document.createElement('td'); tdAct.style.whiteSpace = 'nowrap';
+        const plus = document.createElement('button'); plus.className = 'mini-btn'; plus.textContent = '+';
+        plus.onclick = () => { r.score = Math.min(100, r.score + 1); saveRulesDB(); };
+        const minus = document.createElement('button'); minus.className = 'mini-btn'; minus.style.marginLeft = '4px'; minus.textContent = '-';
+        minus.onclick = () => { r.score = Math.max(0, r.score - 1); saveRulesDB(); };
+        const del = document.createElement('button'); del.className = 'mini-btn'; del.style.marginLeft = '4px'; del.textContent = '✕';
+        del.onclick = () => { rulesDB.splice(idx, 1); saveRulesDB(); };
+        tdAct.append(plus, minus, del);
+
+        tr.append(tdT, tdR, tdP, tdN, tdS, tdSrc, tdAct);
+        dbTableBody.appendChild(tr);
+      });
+    }
+
+    manualAddBtn.addEventListener('click', () => {
+      const t = manualTarget.value.trim(), rep = manualReplace.value.trim();
+      if (!t || !rep) { alert('Hãy nhập đủ "Khi nghe" và "Đổi thành"!'); return; }
+      upsertApprovedRule({ target: t, replace: rep, prevAny: manualPrev.value, nextAny: manualNext.value, score: 10 }, 'manual');
+      manualTarget.value = ''; manualReplace.value = ''; manualPrev.value = ''; manualNext.value = '';
+    });
+
+    exportDbBtn.addEventListener('click', () => downloadJson({ version: 1, exportedAt: new Date().toISOString(), rules: rulesDB }, 'local-math-rules.json'));
+    importDbBtn.addEventListener('click', () => importDbInput.click());
+    importDbInput.addEventListener('change', async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const parsed = extractJsonSmart(await f.text());
+        const arr = Array.isArray(parsed) ? parsed : (parsed.rules || []);
+        let cnt = 0; arr.forEach(it => { if (upsertApprovedRule(it, 'imported')) cnt++; });
+        rawMonitor.textContent = `📥 Đã nhập ${cnt} luật vào Kho Chính Thức!`;
+      } catch (err) { alert('Lỗi Import JSON: ' + err.message); }
+      finally { importDbInput.value = ''; }
+    });
+    wipeDbBtn.addEventListener('click', () => {
+      if (!confirm('Xóa sạch Kho Luật về 0 luật?')) return;
+      rulesDB = []; saveRulesDB();
+    });
+
+    // =========================================================================
+    // 8. TRA CỨU CÁCH ĐỌC CHUẨN TOÁN HỌC (PHẦN 4B)
+    // =========================================================================
+    function renderGuideFilters() {
+      const curDate = guideDateFilter.value || 'ALL';
+      const curCat = guideCatFilter.value || 'ALL';
+
+      const dates = Array.from(new Set(guideDB.map(g => g.dateAdded))).sort().reverse();
+      guideDateFilter.innerHTML = '<option value="ALL">Tất cả các ngày nhập</option>';
+      dates.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d; opt.textContent = `Ngày ${d}`;
+        guideDateFilter.appendChild(opt);
+      });
+      if (dates.includes(curDate)) guideDateFilter.value = curDate;
+
+      const cats = Array.from(new Set(guideDB.map(g => g.category).filter(Boolean))).sort();
+      guideCatFilter.innerHTML = '<option value="ALL">Tất cả các nhóm</option>';
+      cats.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c; opt.textContent = c;
+        guideCatFilter.appendChild(opt);
+      });
+      if (cats.includes(curCat)) guideCatFilter.value = curCat;
+    }
+
+    function renderGuideTable() {
+      guideCountBadge.textContent = `${guideDB.length} mục`;
+      const q = guideSearchInput.value.trim().toLowerCase();
+      const dFilter = guideDateFilter.value;
+      const cFilter = guideCatFilter.value;
+
+      const filtered = guideDB.filter(g => {
+        if (dFilter !== 'ALL' && g.dateAdded !== dFilter) return false;
+        if (cFilter !== 'ALL' && g.category !== cFilter) return false;
+        if (q) {
+          const hay = `${g.category} ${g.badHabit} ${g.recommended} ${g.expectedOutput} ${g.note}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      guideTableBody.innerHTML = '';
+      if (filtered.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 7; td.style.textAlign = 'center'; td.style.color = '#64748b';
+        td.textContent = guideDB.length === 0 ? 'Kho Tra Cứu đang trống. Hãy duyệt từ Khung 2 hoặc nhập thủ công ở trên!' : 'Không tìm thấy mục nào khớp bộ lọc.';
+        tr.appendChild(td); guideTableBody.appendChild(tr); return;
+      }
+
+      filtered.forEach(g => {
+        const tr = document.createElement('tr');
+
+        const tdDate = document.createElement('td');
+        tdDate.style.fontFamily = 'monospace'; tdDate.style.fontSize = '12px';
+        tdDate.textContent = g.dateAdded;
+
+        const tdCat = document.createElement('td');
+        const catSpan = document.createElement('span');
+        catSpan.className = 'badge badge-blue'; catSpan.textContent = g.category || 'Chung';
+        tdCat.appendChild(catSpan);
+
+        const tdBad = document.createElement('td');
+        tdBad.style.color = '#991b1b'; tdBad.textContent = g.badHabit || '—';
+
+        const tdGood = document.createElement('td');
+        const goodB = document.createElement('b');
+        goodB.style.color = '#065f46'; goodB.textContent = g.recommended;
+        tdGood.appendChild(goodB);
+
+        const tdMath = document.createElement('td');
+        renderSmartMathPreview(tdMath, g.expectedOutput);
+
+        const tdNote = document.createElement('td');
+        tdNote.style.fontSize = '12px'; tdNote.style.color = '#475569';
+        tdNote.textContent = g.note || '—';
+
+        const tdDel = document.createElement('td');
+        const delBtn = document.createElement('button');
+        delBtn.className = 'mini-btn'; delBtn.textContent = '✕';
+        delBtn.onclick = () => {
+          guideDB = guideDB.filter(x => x.id !== g.id);
+          saveGuideDB();
+        };
+        tdDel.appendChild(delBtn);
+
+        tr.append(tdDate, tdCat, tdBad, tdGood, tdMath, tdNote, tdDel);
+        guideTableBody.appendChild(tr);
+      });
+    }
+
+    guideSearchInput.addEventListener('input', renderGuideTable);
+    guideDateFilter.addEventListener('change', renderGuideTable);
+    guideCatFilter.addEventListener('change', renderGuideTable);
+
+    gManualAddBtn.addEventListener('click', () => {
+      const good = gManualGood.value.trim();
+      if (!good) { alert('Vui lòng nhập "Cách đọc chuẩn khuyên dùng"!'); return; }
+      upsertApprovedGuide({
+        dateAdded: gManualDate.value || getLocalDateKey(),
+        category: gManualCat.value.trim() || 'Thủ công',
+        badHabit: gManualBad.value.trim(),
+        recommended: good,
+        expectedOutput: gManualLatex.value.trim(),
+        note: gManualNote.value.trim()
+      });
+      gManualBad.value = ''; gManualGood.value = ''; gManualLatex.value = ''; gManualNote.value = '';
+      rawMonitor.textContent = '📖 Đã thêm thủ công 1 mục vào Kho Tra Cứu Cách Đọc!';
+    });
+
+    exportGuideBtn.addEventListener('click', () => {
+      const dFilter = guideDateFilter.value;
+      const dataToExport = dFilter === 'ALL' ? guideDB : guideDB.filter(g => g.dateAdded === dFilter);
+      downloadJson({ exportedAt: new Date().toISOString(), filterDate: dFilter, guides: dataToExport }, `math-pronunciation-guide-${dFilter}.json`);
+    });
+
+    importGuideBtn.addEventListener('click', () => importGuideInput.click());
+    importGuideInput.addEventListener('change', async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const parsed = extractJsonSmart(await f.text());
+        const arr = Array.isArray(parsed) ? parsed : (parsed.guides || []);
+        let cnt = 0; arr.forEach(it => { if (upsertApprovedGuide(it)) cnt++; });
+        rawMonitor.textContent = `📥 Đã nhập ${cnt} mục vào Kho Tra Cứu!`;
+      } catch (err) { alert('Lỗi Import JSON: ' + err.message); }
+      finally { importGuideInput.value = ''; }
+    });
+
+    wipeGuideBtn.addEventListener('click', () => {
+      if (!confirm('Xóa sạch toàn bộ Kho Tra Cứu Cách Đọc?')) return;
+      guideDB = []; saveGuideDB();
+    });
+
+    copyGuidePromptBtn.addEventListener('click', () => {
+      if (guideDB.length === 0) {
+        alert('Kho Tra Cứu đang trống!');
+        return;
+      }
+      const prompt = `Đây là Kho Tra Cứu Cách Đọc Chuẩn Toán Học hiện tại của tôi (dùng cho hệ thống Voice-to-LaTeX tiếng Việt/Anh).
+Hãy giúp tôi rà soát, hợp nhất các mục trùng lặp, làm ngắn gọn và dễ đọc hơn khi nói thành tiếng, đồng thời bổ sung các ký hiệu toán học phổ biến còn thiếu (tích phân, logarit, ma trận, hệ phương trình...).
+
+KHO TRA CỨU HIỆN TẠI:
+${JSON.stringify(guideDB, null, 2)}
+
+CHỈ trả về một mảng JSON chuẩn xác để tôi dán lại vào Khung 2 của Cổng Giám Định:
+[
+  {
+    "category": "...",
+    "badHabit": "...",
+    "recommended": "...",
+    "expectedOutput": "...",
+    "note": "..."
+  }
+]`;
+      navigator.clipboard.writeText(prompt);
+      rawMonitor.textContent = '📋 Đã copy Kho Tra Cứu + Prompt tối ưu cho AI ngoài!';
+    });
+
+    // =========================================================================
+    // 9. WEB SPEECH API & KHỞI TẠO
+    // =========================================================================
+    function initRecognition() {
+      if (!SpeechRecognition) { rawMonitor.textContent = '❌ Hãy dùng Chrome hoặc Edge!'; return null; }
+      const rec = new SpeechRecognition();
+      rec.lang = speechLangSelect.value;
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+
+      rec.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            const cleanFinal = transcript.trim();
+            if (cleanFinal) { rawMonitor.textContent = `✓ "${cleanFinal}"`; commitFinalSpokenText(cleanFinal); }
+          } else {
+            interim += transcript;
+          }
+        }
+        if (interim.trim()) {
+          const t0 = performance.now();
+          rawMonitor.textContent = `🎙️ "${interim.trim()}"`;
+          renderNotebook(interim.trim());
+          speedBadge.textContent = `⚡ ${(performance.now() - t0).toFixed(1)} ms`;
+        }
+      };
+
+      rec.onerror = (event) => {
+        if (event.error === 'no-speech') return;
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          isListening = false; updateToggleUI();
+          rawMonitor.textContent = `❌ Bị chặn Micro (${event.error}). Hãy mở qua http://localhost:8000!`;
+        }
+      };
+
+      rec.onend = () => {
+        if (isListening) setTimeout(() => { if (isListening) { try { rec.start(); } catch (e) {} } }, 100);
+      };
+      return rec;
+    }
+
+    function updateToggleUI() {
+      if (isListening) {
+        toggleBtn.classList.add('active');
+        toggleBtnText.textContent = '⏹️ Đang Nghe (Bấm để dừng)';
+        rawMonitor.textContent = '🟢 Đang nghe...';
+      } else {
+        toggleBtn.classList.remove('active');
+        toggleBtnText.textContent = 'Bắt Đầu Nghe';
+        renderNotebook('');
+      }
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      if (isListening) { isListening = false; if (recognition) recognition.stop(); updateToggleUI(); return; }
+      recognition = initRecognition(); if (!recognition) return;
+      try { isListening = true; recognition.start(); updateToggleUI(); } catch (e) { isListening = false; updateToggleUI(); }
+    });
+
+    speechLangSelect.addEventListener('change', () => {
+      if (isListening && recognition) { recognition.stop(); recognition.lang = speechLangSelect.value; }
+    });
+
+    newlineBtn.addEventListener('click', () => { saveUndoSnapshot(); lines.push(''); activeLogTracker = null; syncDocumentUI(); });
+    undoBtn.addEventListener('click', () => {
+      if (undoStack.length === 0) return;
+      lines = undoStack.pop(); activeLogTracker = null; syncDocumentUI();
+      rawMonitor.textContent = '↩️ Đã hoàn tác.';
+    });
+    copyBtn.addEventListener('click', () => {
+      if (!latexOutput.value.trim()) return;
+      navigator.clipboard.writeText(latexOutput.value);
+      rawMonitor.textContent = '📋 Đã copy!';
+    });
+    clearBtn.addEventListener('click', () => { saveUndoSnapshot(); lines = ['']; activeLogTracker = null; syncDocumentUI(); });
+
+    // Khởi tạo ngày mặc định cho các ô Date Picker
+    const todayStr = getLocalDateKey();
+    stg2ImportDate.value = todayStr;
+    gManualDate.value = todayStr;
+
+    loadAllStorage();
+    renderDateOptions();
+    renderLogsTable();
+    renderPotentialErrors();
+    renderStg1Table();
+    renderStg2Table();
+    renderDBTable();
+    renderGuideFilters();
+    renderGuideTable();
+  </script>
+</body>
+</html>
